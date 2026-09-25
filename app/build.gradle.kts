@@ -1,19 +1,24 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
 
 android {
     namespace = "com.riccardoconverso.whereismycar"
-    compileSdk = 36
+
+    // Nuovo DSL AGP 9: compileSdk/minSdk/targetSdk sono blocchi con `version = release(...)`.
+    compileSdk {
+        version = release(37)
+    }
 
     defaultConfig {
         applicationId = "com.riccardoconverso.whereismycar"
-        minSdk = 26
-        targetSdk = 36
+        minSdk {
+            version = release(26)
+        }
+        targetSdk {
+            version = release(37)
+        }
         versionCode = 1
         versionName = "0.1.0"
 
@@ -37,12 +42,6 @@ android {
 
     buildFeatures {
         compose = true
-    }
-}
-
-kotlin {
-    compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_17)
     }
 }
 
