@@ -20,9 +20,9 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 
 ## 2. Stato attuale
 
-- **Step corrente:** `02-android-skeleton`
-- **Ultimo step completato:** `01-git-setup`
-- **Branch attivo:** `step/02-android-skeleton`
+- **Step corrente:** `03-firebase-setup` (prossimo da iniziare)
+- **Ultimo step completato:** `02-android-skeleton` — build verificata (`assembleDebug` OK), app installata e avviata su emulatore, schermata "WhereIsMyCar?" visualizzata
+- **Branch attivo:** `step/03-firebase-setup`
 - **Data ultimo aggiornamento:** 2026-09-25
 
 ---
@@ -30,7 +30,7 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 ## 3. Convenzioni fisse del progetto
 
 - Package name: `com.riccardoconverso.whereismycar`
-- minSdk: 26 (Android 8.0) — vedi step 02 per conferma/modifica
+- minSdk: 26 (Android 8.0) — confermato nello step 02; compileSdk/targetSdk = 37 (Android 17, ultimo stabile, platform `android-37.0` installata sulla macchina)
 - Stack: Kotlin, Jetpack Compose, Firestore (Firebase, piano gratuito Spark)
 - Nessuna autenticazione utente: la "sicurezza" è basata sulla non-enumerabilità
   degli ID auto (UUID casuali). Questo è un compromesso accettato esplicitamente
@@ -53,22 +53,47 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 | 2026-09-25 | Documentazione (`STATUS.md`, `steps/`) tenuta in radice del repo, non in `docs/`: soddisfa il criterio "posizione equivalente" dello step 01 e mantiene i riferimenti `steps/...` già usati nei documenti |
 | 2026-09-25 | `google-services.json` ignorato da Git; aggiunto `google-services.json.example` con struttura fittizia come modello |
 | 2026-09-25 | Bootstrap del repo eseguito direttamente su `main` (lo step 01 *è* la creazione di `main`); i successivi step useranno branch `step/NN-nome` |
+| 2026-09-25 | Toolchain Android (step 02): AGP `9.3.0`, Gradle `9.7.0`, Kotlin `2.4.20`, Java 17, Compose BOM `2026.09.00`. Scelta AGP 9.3.0 (non 9.4.x) perché è l'ultima versione dichiarata compatibile con Kotlin 2.4.20; Gradle 9.7.0 è entro il range supportato da entrambi |
+| 2026-09-25 | Unico modulo `app`, package `com.riccardoconverso.whereismycar`, struttura pacchetti `data/`, `ui/screens/`, `ui/theme/`, `widget/`, `nfc/` come indicato nello step (i package non ancora usati contengono un `.gitkeep`) |
+| 2026-09-25 | Wrapper Gradle incluso nel repo: `gradle-wrapper.jar` + `gradlew`/`gradlew.bat` scaricati dal repo ufficiale `gradle/gradle` al tag `v9.7.0` (non era possibile generarlo con `gradle wrapper`, Gradle non installato) |
+| 2026-09-25 | Aggiunto `.gitattributes` per normalizzare i line ending (LF, `*.bat` CRLF) ed evitare i warning CRLF |
+| 2026-09-25 | Icona launcher adattiva vettoriale (`mipmap-anydpi-v26` + `drawable/ic_launcher_foreground.xml`), nessun PNG: sufficiente perché minSdk = 26 |
+| 2026-09-25 | **AGP 9 = built-in Kotlin:** rimosso il plugin `org.jetbrains.kotlin.android` (non più compatibile con AGP 9, genera errore in fase di apply). Il supporto Kotlin è integrato in AGP. Il plugin Compose `org.jetbrains.kotlin.plugin.compose` resta necessario |
+| 2026-09-25 | KGP forzato a `2.4.20` tramite `buildscript { classpath(libs.kotlin.gradle.plugin) }` nel build file di root, per allinearlo alla versione del plugin Compose (AGP 9.3.0 di default userebbe KGP 2.2.10) |
+| 2026-09-25 | **Nuovo DSL AGP 9:** `compileSdk`/`minSdk`/`targetSdk` ora sono blocchi (`compileSdk { version = release(37) }`), non più assegnazioni `= Int` |
+| 2026-09-25 | compileSdk/targetSdk portati a **37** (Android 17): è la versione stabile installata sulla macchina e AGP 9.3.0 supporta fino ad API 37. Evita il download della platform 36 |
+| 2026-09-25 | `local.properties` con `sdk.dir` creato **solo in locale** (è in `.gitignore`); build eseguita con il JBR di Android Studio (JDK 25), non col `java` di sistema (JDK 11) |
+| 2026-09-25 | Verifica runtime fatta su emulatore headless (AVD `wimc_test`, system image `android-37.0;google_apis;x86_64`, installata via `sdkmanager`). `assembleDebug` OK, app installata e `MainActivity` in primo piano con testo "WhereIsMyCar?" |
+| 2026-09-25 | Aggiunto `.kotlin/` a `.gitignore` |
 
 ---
 
 ## 5. Problemi aperti / cose da decidere durante lo sviluppo
 
 - Il repository GitHub **privato** e il remote `origin` non sono ancora stati
-  creati/pushdati: richiede le credenziali GitHub dell'utente. Da fare prima o
-  durante lo step 02 (il repo locale è pronto).
-- `minSdk 26` e `target/compileSdk` vanno confermati nello step 02 in base
-  all'ultima versione stabile di Android Studio/Gradle disponibile.
+  creati/pushdati: richiede le credenziali GitHub dell'utente. Il repo locale
+  è pronto (branch `main` con step 01 e 02); da fare quando l'utente vuole.
+- ~~`minSdk 26` e `target/compileSdk` da confermare nello step 02~~ → risolto:
+  minSdk 26, compileSdk/targetSdk 37.
+- ~~Build dello step 02 da verificare~~ → risolto: `./gradlew assembleDebug`
+  OK e app avviata su emulatore (vedi sezione 2).
+- **Ambiente build sulla macchina (non nel repo):** per buildare da CLI serve
+  usare il JDK di Android Studio, non il `java` di sistema (JDK 11):
+  impostare `JAVA_HOME="C:\Program Files\Android\Android Studio\jbr"`.
+  Inoltre `local.properties` (con `sdk.dir`) è locale e non versionato: un
+  nuovo clone deve rigenerarlo (Android Studio lo fa da solo all'apertura).
+- **Strumenti SDK installati localmente durante lo step 02** (fuori dal repo):
+  `cmdline-tools/latest`, system image `system-images;android-37.0;google_apis;x86_64`,
+  AVD `wimc_test`, `build-tools/36.0.0`. Servono solo per test locali.
 
 ---
 
 ## 6. Prossima azione consigliata
 
-Iniziare da `steps/00-overview-and-conventions.md`, poi `steps/01-git-setup.md`.
+Iniziare lo step `03-firebase-setup` sul branch `step/03-firebase-setup` (già
+creato da `main`): leggere `steps/03-firebase-setup.md` e seguirlo. Ricordarsi
+che il progetto Firebase reale e `google-services.json` vanno creati dal
+possesso dell'account Firebase dell'utente (vedi `README.md`).
 
 ---
 

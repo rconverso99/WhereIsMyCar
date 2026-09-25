@@ -1,0 +1,12 @@
+# Normalizzazione dei line ending
+* text=auto eol=lf
+
+# Gli script Windows devono restare in CRLF
+*.bat text eol=crlf
+
+# File binari: nessuna conversione
+*.jar binary
+*.png binary
+*.webp binary
+*.jpg binary
+*.jpeg binary
