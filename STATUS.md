@@ -20,9 +20,9 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 
 ## 2. Stato attuale
 
-- **Step corrente:** `06-multi-car` (prossimo da iniziare)
-- **Ultimo step completato:** `05-maps-integration` — posizione salvata mostrata sotto al bottone (listener realtime Firestore), indirizzo via reverse geocoding, stato vuoto, bottone "Portami qui" che apre Google Maps. **Verificato E2E su emulatore** (aggiornamento live da modifica esterna, Maps aperto sulle coordinate esatte)
-- **Branch attivo:** `step/06-multi-car`
+- **Step corrente:** `07-sharing` (prossimo da iniziare)
+- **Ultimo step completato:** `06-multi-car` — selettore auto (chip), dialog "Gestisci auto" (aggiungi/rimuovi/rinomina alias locale), `lastSelectedCarId` persistito. **Verificato E2E su emulatore** (2 auto con posizioni indipendenti, cambio auto, aggiunta, rimozione solo locale, rinomina, riapertura sull'ultima auto usata)
+- **Branch attivo:** `step/07-sharing`
 - **Data ultimo aggiornamento:** 2026-09-25
 
 ---
@@ -79,6 +79,9 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 | 2026-09-25 | Step 05 — indirizzo con **reverse geocoding best-effort** (`ReverseGeocoder` su `Dispatchers.IO`); se non disponibile si mostrano le coordinate grezze, senza errori |
 | 2026-09-25 | Step 05 — `MapsLauncher` apre `geo:{lat},{lng}?q=...` con **fallback** a `https://maps.google.com/?q=...`; restituisce `Boolean` e in caso di fallimento totale la UI mostra una Snackbar (nessun crash) |
 | 2026-09-25 | Step 05 — la card mostra "Parcheggiata alle HH:mm" (o con data se non è oggi), indirizzo/coordinate e bottone "Portami qui"; stato vuoto "Nessuna posizione salvata" quando `lastPosition` è `null` |
+| 2026-09-25 | Step 06 — selettore auto come riga di `FilterChip` (scrollabile) + chip "Gestisci"; l'auto selezionata determina il documento Firestore su cui si legge/scrive. Il listener viene **riavviato** ad ogni cambio auto |
+| 2026-09-25 | Step 06 — "Gestisci auto" è un `AlertDialog`: rinomina alias (dialog con TextField), rimuovi (solo locale), aggiungi. La **rinomina tocca solo `localAlias`**, il `name` su Firestore resta invariato (come da step). L'**ultima auto rimasta non è rimovibile** (bottone disabilitato + messaggio), per evitare uno stato senza auto |
+| 2026-09-25 | Step 06 — una nuova auto viene creata con nome `Auto N` (`new_car_name`); `lastSelectedCarId` è salvato ad ogni cambio e usato all'avvio per riaprire sull'ultima auto usata |
 
 ---
 
@@ -106,17 +109,16 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
   AVD `wimc_test`, `build-tools/36.0.0`. Servono solo per test locali.
 - ~~La `HomeScreen` non rileggeva `lastPosition` all'avvio~~ → risolto nello
   step 05 con un listener realtime Firestore.
-- **Multi-auto:** `knownCars` è già una lista, ma la UI usa di fatto solo la
-  prima auto (l'auto di default). La gestione completa arriva nello step 06.
+- ~~Multi-auto~~ → risolto nello step 06 (selettore + gestione auto).
 
 ---
 
 ## 6. Prossima azione consigliata
 
-Iniziare lo step `06-multi-car` sul branch `step/06-multi-car`: leggere
-`steps/06-multi-car.md` e aggiungere il selettore auto, la schermata "Gestisci
-auto" (aggiungi/rimuovi/rinomina alias locale) e l'uso di `lastSelectedCarId`.
-Le fondamenta (store locale `knownCars`, listener per auto) sono già pronte.
+Iniziare lo step `07-sharing` sul branch `step/07-sharing`: leggere
+`steps/07-sharing.md` (link `whereismycar://join?car={carId}&name={nome}`,
+intent-filter, conferma e aggiunta a `knownCars`). `KnownCarsStore.addKnownCar`
+e il modello multi-auto sono già pronti per accogliere un'auto condivisa.
 
 ---
 
