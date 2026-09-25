@@ -13,6 +13,7 @@ import com.riccardoconverso.whereismycar.data.local.KnownCarsStore
 import com.riccardoconverso.whereismycar.data.location.LocationUnavailableException
 import com.riccardoconverso.whereismycar.data.location.ReverseGeocoder
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -89,6 +90,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 onError(app.getString(R.string.error_permission_denied))
             } catch (e: LocationUnavailableException) {
                 onError(app.getString(R.string.error_location_unavailable))
+            } catch (e: TimeoutCancellationException) {
+                onError(app.getString(R.string.error_no_connection))
             } catch (e: Exception) {
                 onError(app.getString(R.string.error_save_generic, e.message.orEmpty()))
             }
@@ -170,6 +173,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 UiMessage(getApplication<Application>().getString(R.string.error_permission_denied), isError = true)
             )
         }
+    }
+
+    /** Riprova la configurazione iniziale dopo un errore di rete. */
+    fun retryInitialize() {
+        if (_uiState.value.isInitializing) return
+        _uiState.update { it.copy(isInitializing = true) }
+        viewModelScope.launch { initialize() }
     }
 
     // --- Condivisione (step 07) --------------------------------------------
