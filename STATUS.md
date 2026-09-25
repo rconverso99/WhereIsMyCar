@@ -20,9 +20,9 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 
 ## 2. Stato attuale
 
-- **Step corrente:** `07-sharing` (prossimo da iniziare)
-- **Ultimo step completato:** `06-multi-car` — selettore auto (chip), dialog "Gestisci auto" (aggiungi/rimuovi/rinomina alias locale), `lastSelectedCarId` persistito. **Verificato E2E su emulatore** (2 auto con posizioni indipendenti, cambio auto, aggiunta, rimozione solo locale, rinomina, riapertura sull'ultima auto usata)
-- **Branch attivo:** `step/07-sharing`
+- **Step corrente:** `08-widget` (prossimo da iniziare)
+- **Ultimo step completato:** `07-sharing` — link `whereismycar://join?car=…&name=…`, intent-filter, bottone "Condividi" (share sheet), dialog di conferma, verifica esistenza su Firestore, gestione duplicati/errori. **Verificato E2E su emulatore** (link aggiunto ad "altra installazione", scrittura sullo stesso documento, errori gestiti)
+- **Branch attivo:** `step/08-widget`
 - **Data ultimo aggiornamento:** 2026-09-25
 
 ---
@@ -82,6 +82,10 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 | 2026-09-25 | Step 06 — selettore auto come riga di `FilterChip` (scrollabile) + chip "Gestisci"; l'auto selezionata determina il documento Firestore su cui si legge/scrive. Il listener viene **riavviato** ad ogni cambio auto |
 | 2026-09-25 | Step 06 — "Gestisci auto" è un `AlertDialog`: rinomina alias (dialog con TextField), rimuovi (solo locale), aggiungi. La **rinomina tocca solo `localAlias`**, il `name` su Firestore resta invariato (come da step). L'**ultima auto rimasta non è rimovibile** (bottone disabilitato + messaggio), per evitare uno stato senza auto |
 | 2026-09-25 | Step 06 — una nuova auto viene creata con nome `Auto N` (`new_car_name`); `lastSelectedCarId` è salvato ad ogni cambio e usato all'avvio per riaprire sull'ultima auto usata |
+| 2026-09-25 | Step 07 — deep link: `intent-filter` per `whereismycar://join` su `MainActivity` con `launchMode="singleTop"`; l'intent è gestito sia in `onCreate` sia in `onNewIntent` (link a app già aperta). Il parsing dei parametri è in `MainViewModel.onDeepLink` |
+| 2026-09-25 | Step 07 — il nome condiviso nel link è l'**alias locale** dell'auto (`localAlias`), cioè quello che il mittente vede. Il destinatario lo usa come proprio alias; il `name` su Firestore resta quello originale |
+| 2026-09-25 | Step 07 — prima di aggiungere, il link mostra un dialog di conferma ("Vuoi aggiungere l'auto '{nome}'?") e verifica via `getCar` che il documento esista; gestiti "auto già presente" e "auto non trovata". L'auto aggiunta viene selezionata e osservata |
+| 2026-09-25 | Step 07 — nota di test: per inviare un deep link da `adb` con più parametri serve quotare l'URI per la shell remota (`adb shell "am start -... -d 'whereismycar://…&name=…'"`), altrimenti la `&` spezza il comando |
 
 ---
 
@@ -115,10 +119,10 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 
 ## 6. Prossima azione consigliata
 
-Iniziare lo step `07-sharing` sul branch `step/07-sharing`: leggere
-`steps/07-sharing.md` (link `whereismycar://join?car={carId}&name={nome}`,
-intent-filter, conferma e aggiunta a `knownCars`). `KnownCarsStore.addKnownCar`
-e il modello multi-auto sono già pronti per accogliere un'auto condivisa.
+Iniziare lo step `08-widget` sul branch `step/08-widget`: leggere
+`steps/08-widget.md`. Il widget aprirà un'activity trasparente in stile dialog
+per scegliere l'auto e salvare. Riusare `MainViewModel`/`FirestoreCarRepository`
+e decidere se usare Glance o RemoteViews (vedi step 00, sezione 2).
 
 ---
 
