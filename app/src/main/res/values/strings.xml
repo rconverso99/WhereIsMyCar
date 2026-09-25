@@ -3,8 +3,20 @@
 
     <!-- Schermata principale -->
     <string name="parked_button">Ho parcheggiato qui</string>
-    <string name="label_car">Auto: %1$s</string>
     <string name="msg_initializing">Preparazione in corso…</string>
+
+    <!-- Selettore / gestione auto (step 06) -->
+    <string name="manage_cars">Gestisci</string>
+    <string name="manage_cars_title">Gestisci auto</string>
+    <string name="action_add_car">Aggiungi nuova auto</string>
+    <string name="action_rename">Rinomina</string>
+    <string name="action_remove">Rimuovi</string>
+    <string name="action_close">Chiudi</string>
+    <string name="action_save">Salva</string>
+    <string name="action_cancel">Annulla</string>
+    <string name="rename_car_title">Rinomina auto</string>
+    <string name="label_alias">Nome visualizzato</string>
+    <string name="new_car_name">Auto %1$d</string>
 
     <!-- Posizione salvata (step 05) -->
     <string name="label_no_position">Nessuna posizione salvata per questa auto.</string>
@@ -18,7 +30,10 @@
 
     <!-- Messaggi (Snackbar) -->
     <string name="msg_position_saved">Posizione salvata per \"%1$s\"</string>
-    <string name="error_create_default_car">Impossibile creare l\'auto. Controlla la connessione e riprova.</string>
+    <string name="msg_car_added">Auto \"%1$s\" aggiunta</string>
+    <string name="msg_car_removed">Auto \"%1$s\" rimossa da questo dispositivo</string>
+    <string name="error_create_car">Impossibile creare l\'auto. Controlla la connessione e riprova.</string>
+    <string name="error_last_car">Devi avere almeno un\'auto.</string>
     <string name="error_permission_denied">Permesso di posizione negato: serve per salvare la posizione.</string>
     <string name="error_location_unavailable">GPS non disponibile. Riprova tra qualche istante.</string>
     <string name="error_save_generic">Errore nel salvataggio: %1$s</string>
