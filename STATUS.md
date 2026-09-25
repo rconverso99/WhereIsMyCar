@@ -20,8 +20,8 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 
 ## 2. Stato attuale
 
-- **Step corrente:** `03-firebase-setup` (prossimo da iniziare)
-- **Ultimo step completato:** `02-android-skeleton` — build verificata (`assembleDebug` OK), app installata e avviata su emulatore, schermata "WhereIsMyCar?" visualizzata
+- **Step corrente:** `03-firebase-setup` — **parti di codice pronte e build verificata** (con `google-services.json` segnaposto). Restano i passaggi **manuali** su Firebase Console (progetto, Firestore, `google-services.json` reale, pubblicazione regole), poi merge e step 04.
+- **Ultimo step completato:** `02-android-skeleton`
 - **Branch attivo:** `step/03-firebase-setup`
 - **Data ultimo aggiornamento:** 2026-09-25
 
@@ -65,11 +65,20 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 | 2026-09-25 | `local.properties` con `sdk.dir` creato **solo in locale** (è in `.gitignore`); build eseguita con il JBR di Android Studio (JDK 25), non col `java` di sistema (JDK 11) |
 | 2026-09-25 | Verifica runtime fatta su emulatore headless (AVD `wimc_test`, system image `android-37.0;google_apis;x86_64`, installata via `sdkmanager`). `assembleDebug` OK, app installata e `MainActivity` in primo piano con testo "WhereIsMyCar?" |
 | 2026-09-25 | Aggiunto `.kotlin/` a `.gitignore` |
+| 2026-09-25 | Firebase (step 03): BoM `34.19.0`, `firebase-firestore` (le estensioni Kotlin sono incluse nell'artifact principale, i vecchi `*-ktx` non servono più), plugin `com.google.gms.google-services` `4.5.0` |
+| 2026-09-25 | Regole Firestore: `get` libero (chi conosce l'ID), `list` e `delete` negati, `create` solo con `name`/`lastPosition`/`createdAt` (e tipi validati), `update` **solo** sul campo `lastPosition`. Il rename di un'auto è solo locale (alias), quindi non serve aggiornare `name` su Firestore (conferma dallo step 06) |
+| 2026-09-25 | Verifica build dello step 03 fatta con un `google-services.json` segnaposto copiato da `.example` e poi rimosso: la build reale richiede il file vero, che crea l'utente dalla console Firebase |
 
 ---
 
 ## 5. Problemi aperti / cose da decidere durante lo sviluppo
 
+- **IN SOSPESO (blocca il completamento dello step 03):** passaggi manuali su
+  Firebase Console a carico di Riccardo — creare progetto (Spark), abilitare
+  Firestore Native, registrare l'app `com.riccardoconverso.whereismycar`,
+  scaricare `app/google-services.json`, pubblicare `firestore.rules`. Istruzioni
+  dettagliate in `README.md` → "Firebase — passaggi manuali". Senza
+  `app/google-services.json` la build fallisce.
 - ~~Repository GitHub privato e remote `origin`~~ → fatto il 2026-09-25:
   https://github.com/rconverso99/WhereIsMyCar (privato, default branch `main`).
   Autenticazione via GitHub CLI `gh` (account `rconverso99`).
@@ -90,10 +99,13 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 
 ## 6. Prossima azione consigliata
 
-Iniziare lo step `03-firebase-setup` sul branch `step/03-firebase-setup` (già
-creato da `main`): leggere `steps/03-firebase-setup.md` e seguirlo. Ricordarsi
-che il progetto Firebase reale e `google-services.json` vanno creati dal
-possesso dell'account Firebase dell'utente (vedi `README.md`).
+Completare lo **step 03** facendo i passaggi manuali su Firebase Console
+(vedi `README.md`), in particolare creare `app/google-services.json` e
+pubblicare `firestore.rules`. Poi:
+`./gradlew assembleDebug` con il file reale → merge di
+`step/03-firebase-setup` su `main` → creare `step/04-core-feature` →
+aggiornare la sezione 2. La prossima azione di codice è lo step
+`04-core-feature-single-car`.
 
 ---
 
