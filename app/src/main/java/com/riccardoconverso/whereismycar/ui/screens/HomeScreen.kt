@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,9 +12,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -24,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -35,16 +39,20 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.riccardoconverso.whereismycar.R
+import com.riccardoconverso.whereismycar.data.CarPosition
 import com.riccardoconverso.whereismycar.ui.HomeUiState
 import com.riccardoconverso.whereismycar.ui.MainViewModel
+import com.riccardoconverso.whereismycar.ui.MapsLauncher
 import com.riccardoconverso.whereismycar.ui.theme.WhereIsMyCarTheme
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
 /**
- * Schermata principale: un grande bottone "Ho parcheggiato qui" che salva la
- * posizione GPS corrente dell'auto (step 04, ancora a singola auto).
+ * Schermata principale: un grande bottone "Ho parcheggiato qui" e, sotto, la
+ * posizione salvata (letta in tempo reale da Firestore) con "Portami qui".
  */
 @Composable
 fun HomeScreen(
@@ -86,6 +94,16 @@ fun HomeScreen(
         }
     }
 
+    val coroutineScope = rememberCoroutineScope()
+    val onOpenMaps = { position: CarPosition ->
+        val opened = MapsLauncher.open(context, position.lat, position.lng, uiState.carName ?: "Auto")
+        if (!opened) {
+            coroutineScope.launch {
+                snackbarHostState.showSnackbar(context.getString(R.string.error_no_maps_app))
+            }
+        }
+    }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -93,6 +111,7 @@ fun HomeScreen(
         HomeContent(
             uiState = uiState,
             onParkClick = onParkClick,
+            onOpenMaps = onOpenMaps,
             modifier = Modifier.padding(innerPadding)
         )
     }
@@ -102,65 +121,119 @@ fun HomeScreen(
 private fun HomeContent(
     uiState: HomeUiState,
     onParkClick: () -> Unit,
+    onOpenMaps: (CarPosition) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val savedTimeText = remember(uiState.lastSavedTimestamp) {
-        uiState.lastSavedTimestamp?.let { timestamp ->
-            SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(timestamp))
-        }
-    }
-
-    Box(
+    Column(
         modifier = modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
-        contentAlignment = Alignment.Center
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Spacer(Modifier.height(48.dp))
+
+        Text(
+            text = stringResource(R.string.app_name),
+            style = MaterialTheme.typography.headlineMedium
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = uiState.carName
+                ?.let { stringResource(R.string.label_car, it) }
+                ?: stringResource(R.string.msg_initializing),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(Modifier.height(40.dp))
+
+        Button(
+            onClick = onParkClick,
+            enabled = !uiState.isSaving && !uiState.isInitializing,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(64.dp)
+        ) {
+            if (uiState.isSaving) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(22.dp),
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    strokeWidth = 3.dp
+                )
+                Spacer(Modifier.width(12.dp))
+            }
             Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineMedium
+                text = stringResource(R.string.parked_button),
+                style = MaterialTheme.typography.titleMedium
+            )
+        }
+
+        Spacer(Modifier.height(32.dp))
+
+        PositionSection(
+            position = uiState.lastPosition,
+            address = uiState.address,
+            onOpenMaps = onOpenMaps
+        )
+    }
+}
+
+@Composable
+private fun PositionSection(
+    position: CarPosition?,
+    address: String?,
+    onOpenMaps: (CarPosition) -> Unit
+) {
+    if (position == null) {
+        Text(
+            text = stringResource(R.string.label_no_position),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center
+        )
+        return
+    }
+
+    val parkedTime = remember(position.timestamp) { formatParkedTime(position.timestamp) }
+    val parkedText = if (parkedTime.isToday) {
+        stringResource(R.string.label_parked_at_time, parkedTime.time)
+    } else {
+        stringResource(R.string.label_parked_at_datetime, parkedTime.date, parkedTime.time)
+    }
+
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = parkedText,
+                style = MaterialTheme.typography.titleMedium
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = uiState.carName
-                    ?.let { stringResource(R.string.label_car, it) }
-                    ?: stringResource(R.string.msg_initializing),
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center
+                text = address
+                    ?: stringResource(R.string.label_coordinates, position.lat, position.lng),
+                style = MaterialTheme.typography.bodyMedium
             )
-            if (savedTimeText != null) {
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.label_last_saved, savedTimeText),
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-
-            Spacer(Modifier.height(40.dp))
-
-            Button(
-                onClick = onParkClick,
-                enabled = !uiState.isSaving && !uiState.isInitializing,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(64.dp)
+            Spacer(Modifier.height(16.dp))
+            OutlinedButton(
+                onClick = { onOpenMaps(position) },
+                modifier = Modifier.fillMaxWidth()
             ) {
-                if (uiState.isSaving) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(22.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        strokeWidth = 3.dp
-                    )
-                    Spacer(Modifier.width(12.dp))
-                }
-                Text(
-                    text = stringResource(R.string.parked_button),
-                    style = MaterialTheme.typography.titleMedium
-                )
+                Text(stringResource(R.string.button_take_me_there))
             }
         }
     }
+}
+
+private data class ParkedTime(val isToday: Boolean, val date: String, val time: String)
+
+private fun formatParkedTime(timestamp: Long): ParkedTime {
+    val saved = Calendar.getInstance().apply { timeInMillis = timestamp }
+    val now = Calendar.getInstance()
+    val isToday = saved.get(Calendar.YEAR) == now.get(Calendar.YEAR) &&
+        saved.get(Calendar.DAY_OF_YEAR) == now.get(Calendar.DAY_OF_YEAR)
+    val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(timestamp))
+    val date = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date(timestamp))
+    return ParkedTime(isToday = isToday, date = date, time = time)
 }
 
 @Preview(showBackground = true)
@@ -168,8 +241,14 @@ private fun HomeContent(
 private fun HomeContentPreview() {
     WhereIsMyCarTheme {
         HomeContent(
-            uiState = HomeUiState(carName = "La mia auto", isInitializing = false),
-            onParkClick = {}
+            uiState = HomeUiState(
+                carName = "La mia auto",
+                isInitializing = false,
+                lastPosition = CarPosition(45.4642, 9.1900, System.currentTimeMillis(), 5.0),
+                address = "Piazza del Duomo, Milano"
+            ),
+            onParkClick = {},
+            onOpenMaps = {}
         )
     }
 }

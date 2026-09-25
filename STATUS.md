@@ -20,9 +20,9 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 
 ## 2. Stato attuale
 
-- **Step corrente:** `05-maps-integration` (prossimo da iniziare)
-- **Ultimo step completato:** `04-core-feature-single-car` — bottone "Ho parcheggiato qui", permesso posizione runtime, GPS singola rilevazione, salvataggio su Firestore, auto di default. **Verificato end-to-end su emulatore** (lat/lng reali scritti e riletti da Firestore; permesso negato gestito senza crash)
-- **Branch attivo:** `step/05-maps-integration`
+- **Step corrente:** `06-multi-car` (prossimo da iniziare)
+- **Ultimo step completato:** `05-maps-integration` — posizione salvata mostrata sotto al bottone (listener realtime Firestore), indirizzo via reverse geocoding, stato vuoto, bottone "Portami qui" che apre Google Maps. **Verificato E2E su emulatore** (aggiornamento live da modifica esterna, Maps aperto sulle coordinate esatte)
+- **Branch attivo:** `step/06-multi-car`
 - **Data ultimo aggiornamento:** 2026-09-25
 
 ---
@@ -75,6 +75,10 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 | 2026-09-25 | Step 04 — al primo avvio viene creata automaticamente l'auto **"La mia auto"** su Firestore (nome da `strings.xml` → `default_car_name`), salvata in `knownCars` e in `lastSelectedCarId` |
 | 2026-09-25 | Step 04 — dipendenze: `play-services-location` `21.4.0`, `kotlinx-coroutines-play-services` (per `.await()` sui Task Google), `lifecycle-viewmodel-compose`. Permessi `ACCESS_FINE_LOCATION` + `ACCESS_COARSE_LOCATION` |
 | 2026-09-25 | Step 04 — verifica E2E su emulatore headless: posizione simulata con `adb emu geo fix`, tap del bottone, doc Firestore riletto via REST API (regole `get` pubbliche) con l'API key di `google-services.json`. Due salvataggi hanno confermato la sovrascrittura dello stesso documento |
+| 2026-09-25 | Step 05 — la posizione viene letta con un **listener realtime** Firestore (`observeCar` → `Flow<Car?>` via `callbackFlow` + `addSnapshotListener`), così la UI si aggiorna anche se la posizione cambia da un altro dispositivo/entry point |
+| 2026-09-25 | Step 05 — indirizzo con **reverse geocoding best-effort** (`ReverseGeocoder` su `Dispatchers.IO`); se non disponibile si mostrano le coordinate grezze, senza errori |
+| 2026-09-25 | Step 05 — `MapsLauncher` apre `geo:{lat},{lng}?q=...` con **fallback** a `https://maps.google.com/?q=...`; restituisce `Boolean` e in caso di fallimento totale la UI mostra una Snackbar (nessun crash) |
+| 2026-09-25 | Step 05 — la card mostra "Parcheggiata alle HH:mm" (o con data se non è oggi), indirizzo/coordinate e bottone "Portami qui"; stato vuoto "Nessuna posizione salvata" quando `lastPosition` è `null` |
 
 ---
 
@@ -100,20 +104,19 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 - **Strumenti SDK installati localmente durante lo step 02** (fuori dal repo):
   `cmdline-tools/latest`, system image `system-images;android-37.0;google_apis;x86_64`,
   AVD `wimc_test`, `build-tools/36.0.0`. Servono solo per test locali.
-- **Da rivedere nello step 05:** la `HomeScreen` non rilegge `lastPosition` da
-  Firestore all'avvio; mostra solo l'ora dell'ultimo salvataggio della sessione.
-  Lo step 05 (integrazione mappe) dovrà leggere/mostrare la posizione salvata.
-- **Multi-auto:** `knownCars` è già una lista, ma la UI dello step 04 usa di
-  fatto solo la prima auto. La gestione completa arriva nello step 06.
+- ~~La `HomeScreen` non rileggeva `lastPosition` all'avvio~~ → risolto nello
+  step 05 con un listener realtime Firestore.
+- **Multi-auto:** `knownCars` è già una lista, ma la UI usa di fatto solo la
+  prima auto (l'auto di default). La gestione completa arriva nello step 06.
 
 ---
 
 ## 6. Prossima azione consigliata
 
-Iniziare lo step `05-maps-integration` sul branch `step/05-maps-integration`:
-leggere `steps/05-maps-integration.md` e aggiungere la lettura della
-`lastPosition` salvata e l'apertura di Google Maps sulla posizione.
-Tutto il resto (Firebase, auto di default, salvataggio) è già funzionante.
+Iniziare lo step `06-multi-car` sul branch `step/06-multi-car`: leggere
+`steps/06-multi-car.md` e aggiungere il selettore auto, la schermata "Gestisci
+auto" (aggiungi/rimuovi/rinomina alias locale) e l'uso di `lastSelectedCarId`.
+Le fondamenta (store locale `knownCars`, listener per auto) sono già pronte.
 
 ---
 

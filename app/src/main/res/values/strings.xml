@@ -4,8 +4,14 @@
     <!-- Schermata principale -->
     <string name="parked_button">Ho parcheggiato qui</string>
     <string name="label_car">Auto: %1$s</string>
-    <string name="label_last_saved">Ultimo salvataggio: %1$s</string>
     <string name="msg_initializing">Preparazione in corso…</string>
+
+    <!-- Posizione salvata (step 05) -->
+    <string name="label_no_position">Nessuna posizione salvata per questa auto.</string>
+    <string name="label_parked_at_time">Parcheggiata alle %1$s</string>
+    <string name="label_parked_at_datetime">Parcheggiata il %1$s alle %2$s</string>
+    <string name="label_coordinates">%1$.5f, %2$.5f</string>
+    <string name="button_take_me_there">Portami qui</string>
 
     <!-- Nome dell\'auto creata automaticamente al primo avvio -->
     <string name="default_car_name">La mia auto</string>
@@ -16,4 +22,6 @@
     <string name="error_permission_denied">Permesso di posizione negato: serve per salvare la posizione.</string>
     <string name="error_location_unavailable">GPS non disponibile. Riprova tra qualche istante.</string>
     <string name="error_save_generic">Errore nel salvataggio: %1$s</string>
+    <string name="error_load_position">Impossibile aggiornare la posizione: %1$s</string>
+    <string name="error_no_maps_app">Nessuna app disponibile per aprire la mappa.</string>
 </resources>

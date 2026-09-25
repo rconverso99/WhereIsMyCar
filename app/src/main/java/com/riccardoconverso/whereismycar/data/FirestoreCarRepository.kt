@@ -2,6 +2,9 @@ package com.riccardoconverso.whereismycar.data
 
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import java.util.UUID
 
@@ -69,6 +72,22 @@ class FirestoreCarRepository(
      */
     suspend fun getCar(carId: String): Car? =
         cars.document(carId).get().await().toCar()
+
+    /**
+     * Osserva in tempo reale un'auto tramite `addSnapshotListener`: emette il
+     * valore aggiornato (o `null` se il documento non esiste) ad ogni modifica,
+     * anche se la scrittura arriva da un altro dispositivo/entry point.
+     */
+    fun observeCar(carId: String): Flow<Car?> = callbackFlow {
+        val registration = cars.document(carId).addSnapshotListener { snapshot, error ->
+            if (error != null) {
+                close(error)
+                return@addSnapshotListener
+            }
+            trySend(snapshot?.toCar())
+        }
+        awaitClose { registration.remove() }
+    }
 
     private fun DocumentSnapshot.toCar(): Car? {
         if (!exists()) return null
