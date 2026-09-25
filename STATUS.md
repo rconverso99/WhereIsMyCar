@@ -20,9 +20,9 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 
 ## 2. Stato attuale
 
-- **Step corrente:** `03-firebase-setup` (prossimo da iniziare)
-- **Ultimo step completato:** `02-android-skeleton` — build verificata (`assembleDebug` OK), app installata e avviata su emulatore, schermata "WhereIsMyCar?" visualizzata
-- **Branch attivo:** `step/03-firebase-setup`
+- **Step corrente:** `04-core-feature` (prossimo da iniziare)
+- **Ultimo step completato:** `03-firebase-setup` — progetto Firebase `whereismycar-rconverso99`, app Android registrata, `app/google-services.json` presente in locale (ignorato da Git), database Firestore `(default)` in `europe-west8` (Milano), regole `firestore.rules` pubblicate, build + test unitari OK
+- **Branch attivo:** `step/04-core-feature`
 - **Data ultimo aggiornamento:** 2026-09-25
 
 ---
@@ -65,11 +65,21 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 | 2026-09-25 | `local.properties` con `sdk.dir` creato **solo in locale** (è in `.gitignore`); build eseguita con il JBR di Android Studio (JDK 25), non col `java` di sistema (JDK 11) |
 | 2026-09-25 | Verifica runtime fatta su emulatore headless (AVD `wimc_test`, system image `android-37.0;google_apis;x86_64`, installata via `sdkmanager`). `assembleDebug` OK, app installata e `MainActivity` in primo piano con testo "WhereIsMyCar?" |
 | 2026-09-25 | Aggiunto `.kotlin/` a `.gitignore` |
+| 2026-09-25 | Firebase (step 03): BoM `34.19.0`, `firebase-firestore` (le estensioni Kotlin sono incluse nell'artifact principale, i vecchi `*-ktx` non servono più), plugin `com.google.gms.google-services` `4.5.0` |
+| 2026-09-25 | Regole Firestore: `get` libero (chi conosce l'ID), `list` e `delete` negati, `create` solo con `name`/`lastPosition`/`createdAt` (e tipi validati), `update` **solo** sul campo `lastPosition`. Il rename di un'auto è solo locale (alias), quindi non serve aggiornare `name` su Firestore (conferma dallo step 06) |
+| 2026-09-25 | Verifica build dello step 03 fatta con un `google-services.json` segnaposto copiato da `.example` e poi rimosso: la build reale richiede il file vero, che crea l'utente dalla console Firebase |
+| 2026-09-25 | Progetto Firebase `whereismycar-rconverso99` (display name "WhereIsMyCar", piano Spark), database Firestore `(default)` in **`europe-west8`** (Milano). `app/google-services.json` reale scaricato con `firebase apps:sdkconfig` (non versionato) |
+| 2026-09-25 | Endpoint regole Firestore: pubblicate con `firebase deploy --only firestore:rules` (richiede `firebase.json` + `.firebaserc`, entrambi versionati). L'API Cloud Firestore viene abilitata automaticamente dal deploy. La creazione del progetto Firebase ha richiesto l'accettazione manuale dei ToS Google Cloud (una tantum, fatta da Riccardo) |
 
 ---
 
 ## 5. Problemi aperti / cose da decidere durante lo sviluppo
 
+- ~~Passaggi manuali Firebase per lo step 03~~ → risolti il 2026-09-25 (progetto,
+  Firestore, `google-services.json`, regole). Resta il fatto che
+  `app/google-services.json` è locale e non versionato: un nuovo clone deve
+  scaricarlo o rigenerarlo (`firebase apps:sdkconfig`), altrimenti la build
+  fallisce.
 - ~~Repository GitHub privato e remote `origin`~~ → fatto il 2026-09-25:
   https://github.com/rconverso99/WhereIsMyCar (privato, default branch `main`).
   Autenticazione via GitHub CLI `gh` (account `rconverso99`).
@@ -90,10 +100,11 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 
 ## 6. Prossima azione consigliata
 
-Iniziare lo step `03-firebase-setup` sul branch `step/03-firebase-setup` (già
-creato da `main`): leggere `steps/03-firebase-setup.md` e seguirlo. Ricordarsi
-che il progetto Firebase reale e `google-services.json` vanno creati dal
-possesso dell'account Firebase dell'utente (vedi `README.md`).
+Iniziare lo step `04-core-feature-single-car` sul branch `step/04-core-feature`:
+leggere `steps/04-core-feature-single-car.md` e implementare permessi posizione,
+schermata con bottone "Ho parcheggiato qui", salvataggio via
+`FirestoreCarRepository.updateLastPosition` e auto di default in `knownCars`.
+Il progetto Firebase e le regole sono già pronti.
 
 ---
 

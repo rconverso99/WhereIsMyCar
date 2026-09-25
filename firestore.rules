@@ -1,0 +1,62 @@
+rules_version = '2';
+
+// Regole di sicurezza Firestore per WhereIsMyCar?
+//
+// Modello: collezione unica "cars". carId = UUID v4 generato client-side,
+// quindi non enumerabile. NON c'è login: l'accesso a un'auto è governato dal
+// possesso del suo ID. Compromesso di sicurezza accettato esplicitamente per
+// l'MVP (utenti < 100) — vedi steps/00-overview-and-conventions.md, sezione 3.
+//
+// Da incollare manualmente nella Firebase Console:
+//   Firestore Database -> scheda "Rules" -> incolla -> Pubblica.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Validità del campo lastPosition: null oppure un oggetto con i soli
+    // campi previsti (lat, lng, timestamp, accuracy) e tipi corretti.
+    function validLastPosition() {
+      return request.resource.data.lastPosition == null
+        || (request.resource.data.lastPosition.keys()
+              .hasOnly(['lat', 'lng', 'timestamp', 'accuracy'])
+            && request.resource.data.lastPosition.lat is number
+            && request.resource.data.lastPosition.lng is number
+            && request.resource.data.lastPosition.timestamp is number
+            && (request.resource.data.lastPosition.get('accuracy', null) == null
+                || request.resource.data.lastPosition.get('accuracy', null) is number));
+    }
+
+    // Alla creazione sono ammessi solo i campi name, lastPosition, createdAt.
+    function validNewCar() {
+      return request.resource.data.keys().hasOnly(['name', 'lastPosition', 'createdAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.createdAt is number
+        && validLastPosition();
+    }
+
+    // L'update può modificare SOLO il campo lastPosition: createdAt resta
+    // immutabile e non si possono aggiungere campi arbitrari.
+    function onlyLastPositionChanged() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastPosition']);
+    }
+
+    match /cars/{carId} {
+      // Anti-enumerazione: nessuno può elencare la collezione.
+      allow list: if false;
+
+      // Nessuno può eliminare un documento (chi condivide l'auto non la perde).
+      allow delete: if false;
+
+      // Chi conosce l'ID del documento può leggerlo.
+      allow get: if true;
+
+      // Creazione solo con i campi e i tipi previsti.
+      allow create: if validNewCar();
+
+      // Salvataggio di una nuova posizione: libero per chi conosce l'ID,
+      // ma limitato al solo campo lastPosition.
+      allow update: if onlyLastPositionChanged() && validLastPosition();
+    }
+  }
+}
