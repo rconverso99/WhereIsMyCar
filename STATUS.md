@@ -70,9 +70,9 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 
 ## 5. Problemi aperti / cose da decidere durante lo sviluppo
 
-- Il repository GitHub **privato** e il remote `origin` non sono ancora stati
-  creati/pushdati: richiede le credenziali GitHub dell'utente. Il repo locale
-  è pronto (branch `main` con step 01 e 02); da fare quando l'utente vuole.
+- ~~Repository GitHub privato e remote `origin`~~ → fatto il 2026-09-25:
+  https://github.com/rconverso99/WhereIsMyCar (privato, default branch `main`).
+  Autenticazione via GitHub CLI `gh` (account `rconverso99`).
 - ~~`minSdk 26` e `target/compileSdk` da confermare nello step 02~~ → risolto:
   minSdk 26, compileSdk/targetSdk 37.
 - ~~Build dello step 02 da verificare~~ → risolto: `./gradlew assembleDebug`
