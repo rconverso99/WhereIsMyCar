@@ -20,9 +20,9 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 
 ## 2. Stato attuale
 
-- **Step corrente:** `10-nfc-read` (prossimo da iniziare)
-- **Ultimo step completato:** `09-nfc-write` — scrittura tag NFC: bottone "Tag NFC" in "Gestisci auto", `NfcWriteActivity` con `enableReaderMode`, record NDEF `whereismycar://park?car={id}`, gestione errori. **Verificato su emulatore il caso NFC assente** (nessun crash); la scrittura fisica va provata su un device con tag (l'emulatore non ha NFC)
-- **Branch attivo:** `step/10-nfc-read`
+- **Step corrente:** `11-polish` (prossimo da iniziare)
+- **Ultimo step completato:** `10-nfc-read` — lettura tag NFC: `intent-filter` `NDEF_DISCOVERED` per `whereismycar://park`, `NfcParkActivity` trasparente che valida il carId tra le `knownCars` e salva automaticamente (Toast + vibrazione). **Verificato su emulatore simulando l'intent NFC**: salvataggio corretto (foreground e app chiusa), tag sconosciuto senza salvataggio, permesso mancante con Toast. Test su tag fisico da fare su device (emulatore senza NFC)
+- **Branch attivo:** `step/11-polish`
 - **Data ultimo aggiornamento:** 2026-09-25
 
 ---
@@ -93,6 +93,11 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 | 2026-09-25 | Step 09 — scrittura NFC con **`NfcAdapter.enableReaderMode`** (scelta al posto di `enableForegroundDispatch`), flag A/B/F/V + `SKIP_NDEF_CHECK`. La callback `onTagDiscovered` arriva su un thread binder: la scrittura NDEF è bloccante lì, poi l'esito torna sulla main thread |
 | 2026-09-25 | Step 09 — payload NDEF centralizzato in `nfc/NfcPayload.parkUri(carId)` → `whereismycar://park?car={carId}` (condiviso con lo step 10), con test unitario `NfcPayloadTest`. Scrittura via `Ndef` se già formattato (errore se di sola lettura), altrimenti `NdefFormatable`; i tag già scritti vengono sovrascritti |
 | 2026-09-25 | Step 09 — `NfcWriteActivity` esportata solo in debug (come `WidgetParkActivity`) per i test da adb; in release resta `exported=false`. L'emulatore non ha NFC, quindi il percorso "dispositivo senza NFC" è verificato; la scrittura su tag fisico è da testare su device reale |
+| 2026-09-25 | Step 10 — `NfcParkActivity` trasparente (`Theme…WidgetDialog`), `exported=true` (necessario per farsi avviare dal dispatch NFC), `singleTop` + `noHistory`. `intent-filter` su `android.nfc.action.NDEF_DISCOVERED` con `android:scheme=whereismycar` e `android:host=park` (distinto dall'host `join` della condivisione) |
+| 2026-09-25 | Step 10 — se il `carId` del tag **non è tra le `knownCars`**, l'app mostra "Questo tag non è associato a un'auto conosciuta su questo telefono" e NON salva (nessun salvataggio "a caso") |
+| 2026-09-25 | Step 10 — **permesso posizione mancante**: comportamento scelto = **Toast** ("Serve il permesso di posizione: apri l'app per concederlo") e chiusura, **senza** dialog di permesso runtime (un flusso "tocca e vai" non deve bloccare l'utente). Da rivedere eventualmente nello step 11 |
+| 2026-09-25 | Step 10 — logica di salvataggio centralizzata in `ParkCarUseCase` (posizione + `updateLastPosition`), ora usata da `MainViewModel`, `WidgetParkActivity` e `NfcParkActivity` (nessuna duplicazione) |
+| 2026-09-25 | Step 10 — verifica su emulatore inviando un intent `NDEF_DISCOVERED` esplicito (l'emulatore non ha NFC): stesso intent che invierebbe il sistema NFC. Testato: salvataggio (foreground e app chiusa), tag sconosciuto, permesso mancante |
 
 ---
 
@@ -126,11 +131,10 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 
 ## 6. Prossima azione consigliata
 
-Iniziare lo step `10-nfc-read` sul branch `step/10-nfc-read`: leggere
-`steps/10-nfc-read.md` e intercettare l'URI `whereismycar://park?car={carId}`
-(intent-filter), salvando subito la posizione per quell'auto con feedback
-minimo. Riusare `NfcPayload` (formato URI), `FirestoreCarRepository` e
-`LocationProvider`.
+Iniziare lo step `11-polish` sul branch `step/11-polish`: leggere
+`steps/11-polish.md`. Sarà probabilmente il momento di rifinire UX/stringhe,
+versione app e README, e di fare un giro di test su device reale (NFC e widget
+in particolare, non testabili su emulatore).
 
 ---
 
