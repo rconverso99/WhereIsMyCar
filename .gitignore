@@ -16,6 +16,12 @@ captures/
 # --- Config locale ---
 local.properties
 
+# --- Firma release (SEGRETI: NON versionare) ---
+keystore/
+keystore.properties
+*.jks
+*.keystore
+
 # --- Firebase ---
 # Contiene chiavi di progetto: NON va versionato.
 # Usare google-services.json.example come modello.
