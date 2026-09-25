@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tema di base dell'applicazione (il tema UI vero e proprio è in Compose).
+         Si usa il tema Material di piattaforma per non aggiungere dipendenze. -->
+    <style name="Theme.WhereIsMyCar" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
