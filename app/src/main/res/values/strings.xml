@@ -1,3 +1,19 @@
 <resources>
     <string name="app_name">WhereIsMyCar?</string>
+
+    <!-- Schermata principale -->
+    <string name="parked_button">Ho parcheggiato qui</string>
+    <string name="label_car">Auto: %1$s</string>
+    <string name="label_last_saved">Ultimo salvataggio: %1$s</string>
+    <string name="msg_initializing">Preparazione in corso…</string>
+
+    <!-- Nome dell\'auto creata automaticamente al primo avvio -->
+    <string name="default_car_name">La mia auto</string>
+
+    <!-- Messaggi (Snackbar) -->
+    <string name="msg_position_saved">Posizione salvata per \"%1$s\"</string>
+    <string name="error_create_default_car">Impossibile creare l\'auto. Controlla la connessione e riprova.</string>
+    <string name="error_permission_denied">Permesso di posizione negato: serve per salvare la posizione.</string>
+    <string name="error_location_unavailable">GPS non disponibile. Riprova tra qualche istante.</string>
+    <string name="error_save_generic">Errore nel salvataggio: %1$s</string>
 </resources>
