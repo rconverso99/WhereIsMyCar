@@ -50,6 +50,7 @@ import com.riccardoconverso.whereismycar.data.local.KnownCar
 import com.riccardoconverso.whereismycar.ui.HomeUiState
 import com.riccardoconverso.whereismycar.ui.MainViewModel
 import com.riccardoconverso.whereismycar.ui.MapsLauncher
+import com.riccardoconverso.whereismycar.ui.ShareLauncher
 import com.riccardoconverso.whereismycar.ui.theme.WhereIsMyCarTheme
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -124,7 +125,16 @@ fun HomeScreen(
             onAddCar = { viewModel.addCar() },
             onRemoveCar = { viewModel.removeCar(it) },
             onRenameCar = { carId, alias -> viewModel.renameCar(carId, alias) },
+            onShareCar = { ShareLauncher.share(context, it) },
             onDismiss = { showManageCars = false }
+        )
+    }
+
+    uiState.pendingShare?.let { request ->
+        ShareConfirmDialog(
+            name = request.name,
+            onConfirm = { viewModel.confirmShare() },
+            onDismiss = { viewModel.dismissShare() }
         )
     }
 

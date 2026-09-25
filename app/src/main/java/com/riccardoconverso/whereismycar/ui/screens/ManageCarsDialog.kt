@@ -36,6 +36,7 @@ fun ManageCarsDialog(
     onAddCar: () -> Unit,
     onRemoveCar: (String) -> Unit,
     onRenameCar: (String, String) -> Unit,
+    onShareCar: (KnownCar) -> Unit,
     onDismiss: () -> Unit
 ) {
     var renamingCar by remember { mutableStateOf<KnownCar?>(null) }
@@ -57,6 +58,9 @@ fun ManageCarsDialog(
                             style = MaterialTheme.typography.titleSmall
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(onClick = { onShareCar(car) }) {
+                                Text(stringResource(R.string.action_share))
+                            }
                             TextButton(onClick = { renamingCar = car }) {
                                 Text(stringResource(R.string.action_rename))
                             }

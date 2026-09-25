@@ -14,6 +14,8 @@
     <string name="action_close">Chiudi</string>
     <string name="action_save">Salva</string>
     <string name="action_cancel">Annulla</string>
+    <string name="action_add">Aggiungi</string>
+    <string name="action_share">Condividi</string>
     <string name="rename_car_title">Rinomina auto</string>
     <string name="label_alias">Nome visualizzato</string>
     <string name="new_car_name">Auto %1$d</string>
@@ -24,6 +26,16 @@
     <string name="label_parked_at_datetime">Parcheggiata il %1$s alle %2$s</string>
     <string name="label_coordinates">%1$.5f, %2$.5f</string>
     <string name="button_take_me_there">Portami qui</string>
+
+    <!-- Condivisione via link (step 07) -->
+    <string name="share_title">Condividi auto</string>
+    <string name="share_message">Ti condivido la mia auto su WhereIsMyCar? Apri questo link:\n%1$s</string>
+    <string name="share_confirm_title">Aggiungere questa auto?</string>
+    <string name="share_confirm_message">Vuoi aggiungere l\'auto \"%1$s\"?</string>
+    <string name="unknown_car_name">senza nome</string>
+    <string name="error_invalid_link">Link non valido.</string>
+    <string name="error_car_not_found">Auto non trovata: il link potrebbe essere errato o l\'auto non esiste più.</string>
+    <string name="info_car_already_known">Auto già presente.</string>
 
     <!-- Nome dell\'auto creata automaticamente al primo avvio -->
     <string name="default_car_name">La mia auto</string>

@@ -1,6 +1,7 @@
 package com.riccardoconverso.whereismycar.ui
 
 import android.app.Application
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.riccardoconverso.whereismycar.R
@@ -29,10 +30,14 @@ data class HomeUiState(
     val isInitializing: Boolean = true,
     val isSaving: Boolean = false,
     val lastPosition: CarPosition? = null,
-    val address: String? = null
+    val address: String? = null,
+    val pendingShare: ShareRequest? = null
 ) {
     val selectedCar: KnownCar? get() = knownCars.firstOrNull { it.carId == selectedCarId }
 }
+
+/** Richiesta di aggiunta di un'auto arrivata da un link di condivisione. */
+data class ShareRequest(val carId: String, val name: String)
 
 /** Messaggio one-shot da mostrare come Snackbar. */
 data class UiMessage(val text: String, val isError: Boolean)
@@ -165,6 +170,67 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _messages.send(
                 UiMessage(getApplication<Application>().getString(R.string.error_permission_denied), isError = true)
             )
+        }
+    }
+
+    // --- Condivisione (step 07) --------------------------------------------
+
+    /** Gestisce un link in arrivo `whereismycar://join?car={id}&name={nome}`. */
+    fun onDeepLink(uri: Uri) {
+        if (uri.scheme != "whereismycar" || uri.host != "join") return
+        val app = getApplication<Application>()
+        val carId = uri.getQueryParameter("car")?.takeIf { it.isNotBlank() }
+        if (carId == null) {
+            viewModelScope.launch {
+                _messages.send(UiMessage(app.getString(R.string.error_invalid_link), isError = true))
+            }
+            return
+        }
+        val name = uri.getQueryParameter("name").orEmpty()
+        _uiState.update { it.copy(pendingShare = ShareRequest(carId = carId, name = name)) }
+    }
+
+    /** L'utente ha annullato la richiesta di condivisione. */
+    fun dismissShare() {
+        _uiState.update { it.copy(pendingShare = null) }
+    }
+
+    /**
+     * L'utente ha confermato: verifica che l'auto esista su Firestore, evita i
+     * duplicati, poi la aggiunge a `knownCars` e la seleziona.
+     */
+    fun confirmShare() {
+        val request = _uiState.value.pendingShare ?: return
+        val app = getApplication<Application>()
+        viewModelScope.launch {
+            if (_uiState.value.knownCars.any { it.carId == request.carId }) {
+                _uiState.update { it.copy(pendingShare = null) }
+                _messages.send(UiMessage(app.getString(R.string.info_car_already_known), isError = false))
+                return@launch
+            }
+
+            val car = runCatching { carRepository.getCar(request.carId) }.getOrNull()
+            if (car == null) {
+                _uiState.update { it.copy(pendingShare = null) }
+                _messages.send(UiMessage(app.getString(R.string.error_car_not_found), isError = true))
+                return@launch
+            }
+
+            val known = KnownCar(carId = car.id, localAlias = request.name.ifBlank { car.name })
+            val cars = _uiState.value.knownCars + known
+            knownCarsStore.saveKnownCars(cars)
+            knownCarsStore.lastSelectedCarId = known.carId
+            _uiState.update {
+                it.copy(
+                    knownCars = cars,
+                    selectedCarId = known.carId,
+                    lastPosition = null,
+                    address = null,
+                    pendingShare = null
+                )
+            }
+            observeSelectedCar(known.carId)
+            _messages.send(UiMessage(app.getString(R.string.msg_car_added, known.localAlias), isError = false))
         }
     }
 
