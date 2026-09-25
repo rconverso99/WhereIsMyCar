@@ -3,4 +3,14 @@
     <!-- Tema di base dell'applicazione (il tema UI vero e proprio è in Compose).
          Si usa il tema Material di piattaforma per non aggiungere dipendenze. -->
     <style name="Theme.WhereIsMyCar" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <!-- Tema "dialog" trasparente usato dall'activity aperta dal widget. -->
+    <style name="Theme.WhereIsMyCar.WidgetDialog" parent="android:Theme.Material.Light.Dialog">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:windowCloseOnTouchOutside">true</item>
+    </style>
 </resources>

@@ -37,6 +37,16 @@
     <string name="error_car_not_found">Auto non trovata: il link potrebbe essere errato o l\'auto non esiste più.</string>
     <string name="info_car_already_known">Auto già presente.</string>
 
+    <!-- Widget home screen (step 08) -->
+    <string name="widget_label">Parcheggiata qui</string>
+    <string name="widget_description">Salva la posizione dell\'auto con un tocco</string>
+    <string name="widget_choose_car">Scegli l\'auto</string>
+    <string name="widget_no_cars">Apri prima l\'app per configurare un\'auto.</string>
+    <string name="widget_permission_missing">Serve il permesso di posizione. Aprilo dall\'app.</string>
+    <string name="widget_open_app">Apri l\'app</string>
+    <string name="widget_position_saved">Posizione salvata per \"%1$s\"</string>
+    <string name="widget_save_failed">Impossibile salvare la posizione.</string>
+
     <!-- Nome dell\'auto creata automaticamente al primo avvio -->
     <string name="default_car_name">La mia auto</string>
 

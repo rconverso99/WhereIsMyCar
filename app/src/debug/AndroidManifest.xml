@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+      SOLO build di debug: rende avviabile da adb il dialog del widget
+      (WidgetParkActivity) per poterlo testare senza piazzare il widget sulla
+      home. Nel manifest principale (build release) l'activity resta
+      android:exported="false": solo il PendingIntent del widget può aprirla.
+    -->
+    <application>
+        <activity
+            android:name=".widget.WidgetParkActivity"
+            android:exported="true"
+            tools:replace="android:exported" />
+    </application>
+</manifest>
