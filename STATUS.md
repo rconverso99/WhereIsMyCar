@@ -20,9 +20,9 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 
 ## 2. Stato attuale
 
-- **Step corrente:** `04-core-feature` (prossimo da iniziare)
-- **Ultimo step completato:** `03-firebase-setup` — progetto Firebase `whereismycar-rconverso99`, app Android registrata, `app/google-services.json` presente in locale (ignorato da Git), database Firestore `(default)` in `europe-west8` (Milano), regole `firestore.rules` pubblicate, build + test unitari OK
-- **Branch attivo:** `step/04-core-feature`
+- **Step corrente:** `05-maps-integration` (prossimo da iniziare)
+- **Ultimo step completato:** `04-core-feature-single-car` — bottone "Ho parcheggiato qui", permesso posizione runtime, GPS singola rilevazione, salvataggio su Firestore, auto di default. **Verificato end-to-end su emulatore** (lat/lng reali scritti e riletti da Firestore; permesso negato gestito senza crash)
+- **Branch attivo:** `step/05-maps-integration`
 - **Data ultimo aggiornamento:** 2026-09-25
 
 ---
@@ -70,6 +70,11 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 | 2026-09-25 | Verifica build dello step 03 fatta con un `google-services.json` segnaposto copiato da `.example` e poi rimosso: la build reale richiede il file vero, che crea l'utente dalla console Firebase |
 | 2026-09-25 | Progetto Firebase `whereismycar-rconverso99` (display name "WhereIsMyCar", piano Spark), database Firestore `(default)` in **`europe-west8`** (Milano). `app/google-services.json` reale scaricato con `firebase apps:sdkconfig` (non versionato) |
 | 2026-09-25 | Endpoint regole Firestore: pubblicate con `firebase deploy --only firestore:rules` (richiede `firebase.json` + `.firebaserc`, entrambi versionati). L'API Cloud Firestore viene abilitata automaticamente dal deploy. La creazione del progetto Firebase ha richiesto l'accettazione manuale dei ToS Google Cloud (una tantum, fatta da Riccardo) |
+| 2026-09-25 | Step 04 — persistenza locale: **SharedPreferences** (con JSON via `org.json`) invece di DataStore, scelta più semplice per l'MVP. Classe `KnownCarsStore` in `data/local/` |
+| 2026-09-25 | Step 04 — architettura: `MainViewModel` (AndroidViewModel) coordina `FirestoreCarRepository` + `KnownCarsStore` + `LocationProvider` (in `data/location/`, singola rilevazione `PRIORITY_HIGH_ACCURACY`). UI stateful/stateless separati in `HomeScreen` (con `HomeContent` previewabile) |
+| 2026-09-25 | Step 04 — al primo avvio viene creata automaticamente l'auto **"La mia auto"** su Firestore (nome da `strings.xml` → `default_car_name`), salvata in `knownCars` e in `lastSelectedCarId` |
+| 2026-09-25 | Step 04 — dipendenze: `play-services-location` `21.4.0`, `kotlinx-coroutines-play-services` (per `.await()` sui Task Google), `lifecycle-viewmodel-compose`. Permessi `ACCESS_FINE_LOCATION` + `ACCESS_COARSE_LOCATION` |
+| 2026-09-25 | Step 04 — verifica E2E su emulatore headless: posizione simulata con `adb emu geo fix`, tap del bottone, doc Firestore riletto via REST API (regole `get` pubbliche) con l'API key di `google-services.json`. Due salvataggi hanno confermato la sovrascrittura dello stesso documento |
 
 ---
 
@@ -95,16 +100,20 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 - **Strumenti SDK installati localmente durante lo step 02** (fuori dal repo):
   `cmdline-tools/latest`, system image `system-images;android-37.0;google_apis;x86_64`,
   AVD `wimc_test`, `build-tools/36.0.0`. Servono solo per test locali.
+- **Da rivedere nello step 05:** la `HomeScreen` non rilegge `lastPosition` da
+  Firestore all'avvio; mostra solo l'ora dell'ultimo salvataggio della sessione.
+  Lo step 05 (integrazione mappe) dovrà leggere/mostrare la posizione salvata.
+- **Multi-auto:** `knownCars` è già una lista, ma la UI dello step 04 usa di
+  fatto solo la prima auto. La gestione completa arriva nello step 06.
 
 ---
 
 ## 6. Prossima azione consigliata
 
-Iniziare lo step `04-core-feature-single-car` sul branch `step/04-core-feature`:
-leggere `steps/04-core-feature-single-car.md` e implementare permessi posizione,
-schermata con bottone "Ho parcheggiato qui", salvataggio via
-`FirestoreCarRepository.updateLastPosition` e auto di default in `knownCars`.
-Il progetto Firebase e le regole sono già pronti.
+Iniziare lo step `05-maps-integration` sul branch `step/05-maps-integration`:
+leggere `steps/05-maps-integration.md` e aggiungere la lettura della
+`lastPosition` salvata e l'apertura di Google Maps sulla posizione.
+Tutto il resto (Firebase, auto di default, salvataggio) è già funzionante.
 
 ---
 
