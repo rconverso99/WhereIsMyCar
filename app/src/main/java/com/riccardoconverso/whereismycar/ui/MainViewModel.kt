@@ -7,9 +7,9 @@ import androidx.lifecycle.viewModelScope
 import com.riccardoconverso.whereismycar.R
 import com.riccardoconverso.whereismycar.data.CarPosition
 import com.riccardoconverso.whereismycar.data.FirestoreCarRepository
+import com.riccardoconverso.whereismycar.data.ParkCarUseCase
 import com.riccardoconverso.whereismycar.data.local.KnownCar
 import com.riccardoconverso.whereismycar.data.local.KnownCarsStore
-import com.riccardoconverso.whereismycar.data.location.LocationProvider
 import com.riccardoconverso.whereismycar.data.location.LocationUnavailableException
 import com.riccardoconverso.whereismycar.data.location.ReverseGeocoder
 import kotlinx.coroutines.Job
@@ -51,7 +51,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val knownCarsStore = KnownCarsStore(application)
     private val carRepository = FirestoreCarRepository()
-    private val locationProvider = LocationProvider(application)
+    private val parkCarUseCase = ParkCarUseCase(application)
     private val reverseGeocoder = ReverseGeocoder(application)
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -79,8 +79,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val car = ensureSelectedCar()
                     ?: throw IllegalStateException(app.getString(R.string.error_create_car))
 
-                val position = locationProvider.getCurrentPosition()
-                carRepository.updateLastPosition(car.carId, position)
+                parkCarUseCase.park(car.carId)
 
                 _uiState.update { it.copy(isSaving = false) }
                 _messages.send(

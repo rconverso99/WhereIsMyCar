@@ -1,0 +1,125 @@
+package com.riccardoconverso.whereismycar.nfc
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
+import com.riccardoconverso.whereismycar.R
+import com.riccardoconverso.whereismycar.data.ParkCarUseCase
+import com.riccardoconverso.whereismycar.data.local.KnownCarsStore
+import com.riccardoconverso.whereismycar.ui.theme.WhereIsMyCarTheme
+import kotlinx.coroutines.launch
+
+/**
+ * Gestisce un tag NFC già associato a un'auto (scritto nello step 09).
+ *
+ * Viene aperta dal sistema quando si avvicina un tag con URI
+ * `whereismycar://park?car={carId}`. Salva automaticamente la posizione per
+ * quell'auto senza interazione, mostra un feedback minimo (Toast + vibrazione)
+ * e si chiude. L'activity è trasparente (tema dialog).
+ *
+ * Comportamento senza permesso posizione: **Toast** e chiusura, senza chiedere
+ * il permesso runtime (un flusso "tocca e vai" non deve bloccare l'utente). Si
+ * annota la scelta in `STATUS.md`.
+ */
+class NfcParkActivity : ComponentActivity() {
+
+    private val knownCarsStore by lazy { KnownCarsStore(applicationContext) }
+    private val parkCarUseCase by lazy { ParkCarUseCase(applicationContext) }
+
+    private var isBusy = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setFinishOnTouchOutside(true)
+        handleIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(intent: Intent?) {
+        if (isBusy) return
+
+        val carId = parseCarId(intent?.data)
+        if (carId == null) {
+            toast(getString(R.string.nfc_park_invalid))
+            finish()
+            return
+        }
+
+        val car = knownCarsStore.getKnownCars().firstOrNull { it.carId == carId }
+        if (car == null) {
+            // Tag sconosciuto: NON salvare "a caso".
+            toast(getString(R.string.nfc_park_unknown))
+            finish()
+            return
+        }
+
+        if (ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            toast(getString(R.string.nfc_park_permission_missing))
+            finish()
+            return
+        }
+
+        isBusy = true
+        val savingMessage = getString(R.string.nfc_park_saving, car.localAlias)
+        setContent {
+            WhereIsMyCarTheme {
+                NfcParkContent(message = savingMessage)
+            }
+        }
+
+        lifecycleScope.launch {
+            try {
+                parkCarUseCase.park(car.carId)
+                vibrate()
+                toast(getString(R.string.msg_position_saved, car.localAlias))
+            } catch (e: SecurityException) {
+                toast(getString(R.string.nfc_park_permission_missing))
+            } catch (e: Exception) {
+                toast(getString(R.string.nfc_park_save_failed))
+            } finally {
+                finish()
+            }
+        }
+    }
+
+    private fun parseCarId(uri: Uri?): String? {
+        if (uri == null) return null
+        if (uri.scheme != NfcPayload.SCHEME || uri.host != NfcPayload.HOST_PARK) return null
+        return uri.getQueryParameter(NfcPayload.PARAM_CAR)?.takeIf { it.isNotBlank() }
+    }
+
+    private fun vibrate() {
+        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            getSystemService(VibratorManager::class.java)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        } ?: return
+        vibrator.vibrate(VibrationEffect.createOneShot(80, VibrationEffect.DEFAULT_AMPLITUDE))
+    }
+
+    private fun toast(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    }
+}

@@ -51,6 +51,13 @@
     <string name="nfc_error_disabled">NFC disattivato. Attivalo per continuare.</string>
     <string name="nfc_open_settings">Apri impostazioni NFC</string>
 
+    <!-- Lettura tag NFC (step 10) -->
+    <string name="nfc_park_saving">Salvataggio posizione per \"%1$s\"…</string>
+    <string name="nfc_park_invalid">Tag NFC non valido.</string>
+    <string name="nfc_park_unknown">Questo tag non è associato a un\'auto conosciuta su questo telefono.</string>
+    <string name="nfc_park_permission_missing">Serve il permesso di posizione: apri l\'app per concederlo.</string>
+    <string name="nfc_park_save_failed">Impossibile salvare la posizione.</string>
+
     <!-- Widget home screen (step 08) -->
     <string name="widget_label">Parcheggiata qui</string>
     <string name="widget_description">Salva la posizione dell\'auto con un tocco</string>
