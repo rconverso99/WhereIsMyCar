@@ -20,9 +20,9 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 
 ## 2. Stato attuale
 
-- **Step corrente:** `11-polish` (prossimo da iniziare)
-- **Ultimo step completato:** `10-nfc-read` — lettura tag NFC: `intent-filter` `NDEF_DISCOVERED` per `whereismycar://park`, `NfcParkActivity` trasparente che valida il carId tra le `knownCars` e salva automaticamente (Toast + vibrazione). **Verificato su emulatore simulando l'intent NFC**: salvataggio corretto (foreground e app chiusa), tag sconosciuto senza salvataggio, permesso mancante con Toast. Test su tag fisico da fare su device (emulatore senza NFC)
-- **Branch attivo:** `step/11-polish`
+- **Step corrente:** `11-polish` — ✅ **MVP COMPLETO** (tutti gli step 01–11 chiusi)
+- **Ultimo step completato:** `11-polish` — rifinitura finale: tema verde coerente con l'icona, gestione errori di rete con **timeout + "Riprova"**, README finale. **Verifica E2E dei tre entry point** (app, widget, NFC) su emulatore, nessun crash
+- **Branch attivo:** `main` (`step/11-polish` mergiato)
 - **Data ultimo aggiornamento:** 2026-09-25
 
 ---
@@ -98,6 +98,9 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 | 2026-09-25 | Step 10 — **permesso posizione mancante**: comportamento scelto = **Toast** ("Serve il permesso di posizione: apri l'app per concederlo") e chiusura, **senza** dialog di permesso runtime (un flusso "tocca e vai" non deve bloccare l'utente). Da rivedere eventualmente nello step 11 |
 | 2026-09-25 | Step 10 — logica di salvataggio centralizzata in `ParkCarUseCase` (posizione + `updateLastPosition`), ora usata da `MainViewModel`, `WidgetParkActivity` e `NfcParkActivity` (nessuna duplicazione) |
 | 2026-09-25 | Step 10 — verifica su emulatore inviando un intent `NDEF_DISCOVERED` esplicito (l'emulatore non ha NFC): stesso intent che invierebbe il sistema NFC. Testato: salvataggio (foreground e app chiusa), tag sconosciuto, permesso mancante |
+| 2026-09-25 | Step 11 — tema colori del brand **verde** (coerente con l'icona) e **dynamic color disattivato** di default (`Theme.kt`), così i colori restano coerenti su tutti i dispositivi |
+| 2026-09-25 | Step 11 — **errori di rete**: le scritture Firestore (`createCar`, `updateLastPosition`) hanno un **timeout di 15s**; se il server è irraggiungibile l'app non resta bloccata ma mostra un messaggio chiaro. All'avvio, se non riesce a creare l'auto di default, la Home mostra "Impossibile contattare il server…" + bottone **"Riprova"** |
+| 2026-09-25 | Step 11 — rimossi i placeholder inutili (`ExampleUnitTest`) e tutti i `.gitkeep`; nessun `TODO` residuo nel codice. README riscritto e completo (setup Firebase, uso dei tre entry point, condivisione, limiti noti) |
 
 ---
 
@@ -126,15 +129,29 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 - ~~La `HomeScreen` non rileggeva `lastPosition` all'avvio~~ → risolto nello
   step 05 con un listener realtime Firestore.
 - ~~Multi-auto~~ → risolto nello step 06 (selettore + gestione auto).
+- **Test su dispositivo reale (rimandato):** widget (trascinamento sulla home)
+  e NFC (scrittura/lettura su un tag fisico + casi "NFC disattivato", "tag di
+  sola lettura", "tag rimosso troppo presto") non sono testabili sull'emulatore
+  (senza NFC e con drag-and-drop non automatizzabile in modo affidabile). Su
+  emulatore sono stati verificati: provider/widget nel picker, dialog e
+  salvataggio, e la lettura NFC simulando l'intent di sistema.
+- **`app/src/debug/AndroidManifest.xml`** esporta `WidgetParkActivity` e
+  `NfcWriteActivity` solo in debug, per poterle avviare da `adb` nei test.
+  Non incide sul release (`exported=false`).
 
 ---
 
 ## 6. Prossima azione consigliata
 
-Iniziare lo step `11-polish` sul branch `step/11-polish`: leggere
-`steps/11-polish.md`. Sarà probabilmente il momento di rifinire UX/stringhe,
-versione app e README, e di fare un giro di test su device reale (NFC e widget
-in particolare, non testabili su emulatore).
+**MVP completo!** Tutti gli step (01–11) sono implementati, mergiati su `main`
+e verificati su emulatore. Prossimi passi suggeriti (fuori dagli step attuali):
+1. Provare su un **telefono reale** widget e NFC (tag NTAG fisico): è l'unico
+   pezzo non ancora verificato su hardware.
+2. Se serve pubblicare: firmare l'app (keystore), generare un AAB
+   (`./gradlew bundleRelease`) e eventualmente aggiornare il README con le
+   istruzioni di release.
+3. Eventuali estensioni future: storico posizioni, fallback web per i link di
+   condivisione, login opzionale — tutte oggi **fuori scope** per scelta.
 
 ---
 
