@@ -101,6 +101,8 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 | 2026-09-25 | Step 11 — tema colori del brand **verde** (coerente con l'icona) e **dynamic color disattivato** di default (`Theme.kt`), così i colori restano coerenti su tutti i dispositivi |
 | 2026-09-25 | Step 11 — **errori di rete**: le scritture Firestore (`createCar`, `updateLastPosition`) hanno un **timeout di 15s**; se il server è irraggiungibile l'app non resta bloccata ma mostra un messaggio chiaro. All'avvio, se non riesce a creare l'auto di default, la Home mostra "Impossibile contattare il server…" + bottone **"Riprova"** |
 | 2026-09-25 | Step 11 — rimossi i placeholder inutili (`ExampleUnitTest`) e tutti i `.gitkeep`; nessun `TODO` residuo nel codice. README riscritto e completo (setup Firebase, uso dei tre entry point, condivisione, limiti noti) |
+| 2026-09-25 | Distribuzione — **firma release** con keystore dedicato in `keystore/` e `keystore.properties` (entrambi in `.gitignore`, NON versionati). `app/build.gradle.kts` firma la release solo se `keystore.properties` esiste, altrimenti produce un APK non firmato |
+| 2026-09-25 | Distribuzione — **GitHub Release `v0.1.0`** con APK firmato `WhereIsMyCar-0.1.0.apk` allegato (`assembleRelease`), README con sezione download + screenshot in `docs/screenshots/` |
 
 ---
 
@@ -138,6 +140,11 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 - **`app/src/debug/AndroidManifest.xml`** esporta `WidgetParkActivity` e
   `NfcWriteActivity` solo in debug, per poterle avviare da `adb` nei test.
   Non incide sul release (`exported=false`).
+- **🔑 BACKUP OBBLIGATORIO DEL KEYSTORE:** il keystore di firma è in
+  `keystore/whereismycar-release.jks` con la password in `keystore/PASSWORD.txt`
+  e `keystore.properties` (tutti **fuori da Git**). Se si perdono, non sarà più
+  possibile pubblicare aggiornamenti installabili sopra l'APK già distribuito.
+  Copiarli in un luogo sicuro (password manager / backup).
 
 ---
 
