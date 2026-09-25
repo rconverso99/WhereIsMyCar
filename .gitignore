@@ -21,6 +21,12 @@ local.properties
 # Usare google-services.json.example come modello.
 google-services.json
 
+# --- Firebase CLI ---
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
 # --- Sistema operativo ---
 .DS_Store
 Thumbs.db
