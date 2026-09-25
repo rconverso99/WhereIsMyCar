@@ -52,12 +52,17 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.activity.compose)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.coroutines.play.services)
 
     // Firebase: le versioni sono gestite dal BoM
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.firestore)
+
+    // Posizione (Google Play Services)
+    implementation(libs.play.services.location)
 
     // Compose: le versioni sono gestite dal BOM
     implementation(platform(libs.androidx.compose.bom))
