@@ -5,6 +5,12 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
+    <!-- NFC (step 09-10). Non obbligatorio: l'app funziona anche senza NFC. -->
+    <uses-permission android:name="android.permission.NFC" />
+    <uses-feature
+        android:name="android.hardware.nfc"
+        android:required="false" />
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -45,6 +51,12 @@
             android:exported="false"
             android:noHistory="true"
             android:theme="@style/Theme.WhereIsMyCar.WidgetDialog" />
+
+        <!-- Scrittura tag NFC: associa un tag a un'auto (step 09). -->
+        <activity
+            android:name=".nfc.NfcWriteActivity"
+            android:exported="false"
+            android:label="@string/nfc_write_title" />
 
         <!-- Widget home screen -->
         <receiver

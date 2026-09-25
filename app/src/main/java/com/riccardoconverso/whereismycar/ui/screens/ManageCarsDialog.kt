@@ -37,6 +37,7 @@ fun ManageCarsDialog(
     onRemoveCar: (String) -> Unit,
     onRenameCar: (String, String) -> Unit,
     onShareCar: (KnownCar) -> Unit,
+    onWriteNfcTag: (KnownCar) -> Unit,
     onDismiss: () -> Unit
 ) {
     var renamingCar by remember { mutableStateOf<KnownCar?>(null) }
@@ -61,6 +62,11 @@ fun ManageCarsDialog(
                             TextButton(onClick = { onShareCar(car) }) {
                                 Text(stringResource(R.string.action_share))
                             }
+                            TextButton(onClick = { onWriteNfcTag(car) }) {
+                                Text(stringResource(R.string.action_write_nfc))
+                            }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                             TextButton(onClick = { renamingCar = car }) {
                                 Text(stringResource(R.string.action_rename))
                             }

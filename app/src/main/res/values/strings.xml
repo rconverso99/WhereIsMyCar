@@ -16,6 +16,7 @@
     <string name="action_cancel">Annulla</string>
     <string name="action_add">Aggiungi</string>
     <string name="action_share">Condividi</string>
+    <string name="action_write_nfc">Tag NFC</string>
     <string name="rename_car_title">Rinomina auto</string>
     <string name="label_alias">Nome visualizzato</string>
     <string name="new_car_name">Auto %1$d</string>
@@ -36,6 +37,19 @@
     <string name="error_invalid_link">Link non valido.</string>
     <string name="error_car_not_found">Auto non trovata: il link potrebbe essere errato o l\'auto non esiste più.</string>
     <string name="info_car_already_known">Auto già presente.</string>
+
+    <!-- Scrittura tag NFC (step 09) -->
+    <string name="nfc_write_title">Associa tag NFC</string>
+    <string name="nfc_write_hint">Avvicina un tag NFC vuoto o riscrivibile al telefono.</string>
+    <string name="nfc_write_for_car">Auto: %1$s</string>
+    <string name="nfc_writing">Scrittura in corso…</string>
+    <string name="nfc_write_success">Tag NFC scritto correttamente</string>
+    <string name="nfc_error_read_only">Questo tag è di sola lettura.</string>
+    <string name="nfc_error_unsupported_tag">Tag non compatibile (non supporta NDEF).</string>
+    <string name="nfc_error_write_failed">Scrittura non riuscita. Riprova avvicinando di nuovo il tag.</string>
+    <string name="nfc_error_unavailable">NFC non disponibile su questo dispositivo.</string>
+    <string name="nfc_error_disabled">NFC disattivato. Attivalo per continuare.</string>
+    <string name="nfc_open_settings">Apri impostazioni NFC</string>
 
     <!-- Widget home screen (step 08) -->
     <string name="widget_label">Parcheggiata qui</string>
