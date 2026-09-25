@@ -1,0 +1,26 @@
+# --- Gradle ---
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# --- Android Studio / IntelliJ ---
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# --- Config locale ---
+local.properties
+
+# --- Firebase ---
+# Contiene chiavi di progetto: NON va versionato.
+# Usare google-services.json.example come modello.
+google-services.json
+
+# --- Sistema operativo ---
+.DS_Store
+Thumbs.db
+
+# --- Log ---
+*.log
