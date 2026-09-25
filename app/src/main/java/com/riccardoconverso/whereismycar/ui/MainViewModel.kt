@@ -22,22 +22,25 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Stato della schermata principale. */
+/** Stato della schermata principale (multi-auto). */
 data class HomeUiState(
-    val carName: String? = null,
+    val knownCars: List<KnownCar> = emptyList(),
+    val selectedCarId: String? = null,
     val isInitializing: Boolean = true,
     val isSaving: Boolean = false,
     val lastPosition: CarPosition? = null,
     val address: String? = null
-)
+) {
+    val selectedCar: KnownCar? get() = knownCars.firstOrNull { it.carId == selectedCarId }
+}
 
 /** Messaggio one-shot da mostrare come Snackbar. */
 data class UiMessage(val text: String, val isError: Boolean)
 
 /**
- * Orchestrazione della funzionalità core (step 04-05, ancora a singola auto):
- * garantisce l'esistenza di un'auto, osserva in tempo reale la sua posizione,
- * recupera la posizione GPS corrente e la salva.
+ * Orchestrazione della schermata principale: gestione multi-auto (selezione,
+ * aggiunta, rimozione locale, rinomina alias), osservazione in tempo reale
+ * della posizione dell'auto selezionata e salvataggio della posizione corrente.
  */
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -56,20 +59,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var lastGeocodedTimestamp: Long? = null
 
     init {
-        // Al primo avvio (nessuna auto locale) crea l'auto di default e si mette
-        // in ascolto della sua posizione.
-        viewModelScope.launch { ensureCarAndObserve() }
+        viewModelScope.launch { initialize() }
     }
 
-    /** Recupera la posizione corrente e la salva per l'auto dell'utente. */
+    // --- Azioni utente -----------------------------------------------------
+
+    /** Recupera la posizione corrente e la salva per l'auto selezionata. */
     fun saveParkedHere() {
         if (_uiState.value.isSaving) return
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true) }
             val app = getApplication<Application>()
             try {
-                val car = ensureCarAndObserve()
-                    ?: throw IllegalStateException(app.getString(R.string.error_create_default_car))
+                val car = ensureSelectedCar()
+                    ?: throw IllegalStateException(app.getString(R.string.error_create_car))
 
                 val position = locationProvider.getCurrentPosition()
                 carRepository.updateLastPosition(car.carId, position)
@@ -88,6 +91,74 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Cambia l'auto selezionata e si mette in ascolto della sua posizione. */
+    fun selectCar(carId: String) {
+        val state = _uiState.value
+        if (state.selectedCarId == carId || state.knownCars.none { it.carId == carId }) return
+        knownCarsStore.lastSelectedCarId = carId
+        _uiState.update { it.copy(selectedCarId = carId, lastPosition = null, address = null) }
+        observeSelectedCar(carId)
+    }
+
+    /** Crea una nuova auto su Firestore e la aggiunge a quelle conosciute. */
+    fun addCar() {
+        viewModelScope.launch {
+            val app = getApplication<Application>()
+            val name = app.getString(R.string.new_car_name, _uiState.value.knownCars.size + 1)
+            val created = createCarOnFirestore(name) ?: return@launch
+            val cars = _uiState.value.knownCars + created
+            knownCarsStore.saveKnownCars(cars)
+            knownCarsStore.lastSelectedCarId = created.carId
+            _uiState.update {
+                it.copy(knownCars = cars, selectedCarId = created.carId, lastPosition = null, address = null)
+            }
+            observeSelectedCar(created.carId)
+            _messages.send(UiMessage(app.getString(R.string.msg_car_added, created.localAlias), isError = false))
+        }
+    }
+
+    /**
+     * Rimuove un'auto **solo in locale** (il documento Firestore resta, così chi
+     * la condivide non perde l'accesso). L'ultima auto rimasta non è rimovibile.
+     */
+    fun removeCar(carId: String) {
+        val state = _uiState.value
+        val app = getApplication<Application>()
+        if (state.knownCars.size <= 1) {
+            viewModelScope.launch { _messages.send(UiMessage(app.getString(R.string.error_last_car), isError = true)) }
+            return
+        }
+        val remaining = state.knownCars.filterNot { it.carId == carId }
+        knownCarsStore.saveKnownCars(remaining)
+        if (state.selectedCarId == carId) {
+            val newId = remaining.first().carId
+            knownCarsStore.lastSelectedCarId = newId
+            _uiState.update {
+                it.copy(knownCars = remaining, selectedCarId = newId, lastPosition = null, address = null)
+            }
+            observeSelectedCar(newId)
+        } else {
+            _uiState.update { it.copy(knownCars = remaining) }
+        }
+        val removed = state.knownCars.firstOrNull { it.carId == carId }
+        if (removed != null) {
+            viewModelScope.launch {
+                _messages.send(UiMessage(app.getString(R.string.msg_car_removed, removed.localAlias), isError = false))
+            }
+        }
+    }
+
+    /** Rinomina **solo l'alias locale** (il `name` su Firestore non cambia). */
+    fun renameCar(carId: String, newAlias: String) {
+        val alias = newAlias.trim()
+        if (alias.isEmpty()) return
+        val cars = _uiState.value.knownCars.map {
+            if (it.carId == carId) it.copy(localAlias = alias) else it
+        }
+        knownCarsStore.saveKnownCars(cars)
+        _uiState.update { it.copy(knownCars = cars) }
+    }
+
     /** Chiamato dalla UI quando l'utente nega il permesso di posizione. */
     fun onPermissionDenied() {
         viewModelScope.launch {
@@ -97,24 +168,55 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    // --- Interni -----------------------------------------------------------
+
     private fun onError(message: String) {
         _uiState.update { it.copy(isSaving = false) }
         viewModelScope.launch { _messages.send(UiMessage(message, isError = true)) }
     }
 
     /**
-     * Garantisce che esista l'auto e che il listener sulla sua posizione sia
-     * attivo (avviato una sola volta).
+     * Carica le auto conosciute (creandone una di default al primo avvio) e
+     * seleziona l'ultima usata, poi si mette in ascolto della sua posizione.
      */
-    private suspend fun ensureCarAndObserve(): KnownCar? {
-        val car = ensureDefaultCar() ?: return null
-        if (observeJob == null) {
-            observeJob = viewModelScope.launch { observeCar(car.carId) }
+    private suspend fun initialize() {
+        val app = getApplication<Application>()
+        var cars = knownCarsStore.getKnownCars()
+
+        if (cars.isEmpty()) {
+            val created = createCarOnFirestore(app.getString(R.string.default_car_name))
+            if (created == null) {
+                _uiState.update { it.copy(isInitializing = false) }
+                return
+            }
+            cars = listOf(created)
+            knownCarsStore.saveKnownCars(cars)
+            knownCarsStore.lastSelectedCarId = created.carId
         }
-        return car
+
+        val selectedId = knownCarsStore.lastSelectedCarId
+            ?.takeIf { id -> cars.any { it.carId == id } }
+            ?: cars.first().carId
+
+        _uiState.update {
+            it.copy(knownCars = cars, selectedCarId = selectedId, isInitializing = false)
+        }
+        observeSelectedCar(selectedId)
     }
 
-    /** Ascolta la posizione in tempo reale e aggiorna la UI. */
+    private suspend fun ensureSelectedCar(): KnownCar? {
+        _uiState.value.selectedCar?.let { return it }
+        initialize()
+        return _uiState.value.selectedCar
+    }
+
+    /** (Ri)avvia il listener sulla posizione dell'auto indicata. */
+    private fun observeSelectedCar(carId: String) {
+        observeJob?.cancel()
+        lastGeocodedTimestamp = null
+        observeJob = viewModelScope.launch { observeCar(carId) }
+    }
+
     private suspend fun observeCar(carId: String) {
         val app = getApplication<Application>()
         carRepository.observeCar(carId)
@@ -125,6 +227,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             .collect { car ->
                 val position = car?.lastPosition
+                // Ignora eventi di un'auto non più selezionata (listener in chiusura)
+                if (_uiState.value.selectedCarId != carId) return@collect
                 _uiState.update { state ->
                     val changed = state.lastPosition?.timestamp != position?.timestamp
                     state.copy(lastPosition = position, address = if (changed) null else state.address)
@@ -149,31 +253,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /**
-     * Restituisce l'auto da usare; se il dispositivo non ne conosce nessuna,
-     * ne crea una di default su Firestore e la salva in locale.
-     */
-    private suspend fun ensureDefaultCar(): KnownCar? {
-        knownCarsStore.getKnownCars().firstOrNull()?.let { existing ->
-            _uiState.update { it.copy(carName = existing.localAlias, isInitializing = false) }
-            return existing
-        }
-
+    private suspend fun createCarOnFirestore(name: String): KnownCar? {
         val app = getApplication<Application>()
-        val defaultName = app.getString(R.string.default_car_name)
         return runCatching {
-            val carId = carRepository.createCar(defaultName)
-            val car = KnownCar(carId = carId, localAlias = defaultName)
-            knownCarsStore.addKnownCar(car)
-            knownCarsStore.lastSelectedCarId = carId
-            car
-        }.onSuccess { car ->
-            _uiState.update { it.copy(carName = car.localAlias, isInitializing = false) }
+            val carId = carRepository.createCar(name)
+            KnownCar(carId = carId, localAlias = name)
         }.onFailure {
-            _uiState.update { it.copy(isInitializing = false) }
-            _messages.send(
-                UiMessage(app.getString(R.string.error_create_default_car), isError = true)
-            )
+            _messages.send(UiMessage(app.getString(R.string.error_create_car), isError = true))
         }.getOrNull()
     }
 }

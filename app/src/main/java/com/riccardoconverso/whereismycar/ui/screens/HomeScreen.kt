@@ -4,7 +4,9 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,9 +16,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -26,8 +30,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -40,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.riccardoconverso.whereismycar.R
 import com.riccardoconverso.whereismycar.data.CarPosition
+import com.riccardoconverso.whereismycar.data.local.KnownCar
 import com.riccardoconverso.whereismycar.ui.HomeUiState
 import com.riccardoconverso.whereismycar.ui.MainViewModel
 import com.riccardoconverso.whereismycar.ui.MapsLauncher
@@ -51,8 +58,9 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Schermata principale: un grande bottone "Ho parcheggiato qui" e, sotto, la
- * posizione salvata (letta in tempo reale da Firestore) con "Portami qui".
+ * Schermata principale: selettore auto, bottone "Ho parcheggiato qui" e, sotto,
+ * la posizione salvata dell'auto selezionata (letta in tempo reale da Firestore)
+ * con "Portami qui".
  */
 @Composable
 fun HomeScreen(
@@ -62,6 +70,7 @@ fun HomeScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+    var showManageCars by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.messages.collect { message ->
@@ -96,12 +105,27 @@ fun HomeScreen(
 
     val coroutineScope = rememberCoroutineScope()
     val onOpenMaps = { position: CarPosition ->
-        val opened = MapsLauncher.open(context, position.lat, position.lng, uiState.carName ?: "Auto")
+        val opened = MapsLauncher.open(
+            context,
+            position.lat,
+            position.lng,
+            uiState.selectedCar?.localAlias ?: "Auto"
+        )
         if (!opened) {
             coroutineScope.launch {
                 snackbarHostState.showSnackbar(context.getString(R.string.error_no_maps_app))
             }
         }
+    }
+
+    if (showManageCars) {
+        ManageCarsDialog(
+            cars = uiState.knownCars,
+            onAddCar = { viewModel.addCar() },
+            onRemoveCar = { viewModel.removeCar(it) },
+            onRenameCar = { carId, alias -> viewModel.renameCar(carId, alias) },
+            onDismiss = { showManageCars = false }
+        )
     }
 
     Scaffold(
@@ -112,6 +136,8 @@ fun HomeScreen(
             uiState = uiState,
             onParkClick = onParkClick,
             onOpenMaps = onOpenMaps,
+            onSelectCar = { viewModel.selectCar(it) },
+            onManageCars = { showManageCars = true },
             modifier = Modifier.padding(innerPadding)
         )
     }
@@ -122,6 +148,8 @@ private fun HomeContent(
     uiState: HomeUiState,
     onParkClick: () -> Unit,
     onOpenMaps: (CarPosition) -> Unit,
+    onSelectCar: (String) -> Unit,
+    onManageCars: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -131,7 +159,17 @@ private fun HomeContent(
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(Modifier.height(48.dp))
+        Spacer(Modifier.height(32.dp))
+
+        if (uiState.knownCars.isNotEmpty()) {
+            CarSelector(
+                cars = uiState.knownCars,
+                selectedCarId = uiState.selectedCarId,
+                onSelect = onSelectCar,
+                onManage = onManageCars
+            )
+            Spacer(Modifier.height(24.dp))
+        }
 
         Text(
             text = stringResource(R.string.app_name),
@@ -139,9 +177,7 @@ private fun HomeContent(
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = uiState.carName
-                ?.let { stringResource(R.string.label_car, it) }
-                ?: stringResource(R.string.msg_initializing),
+            text = uiState.selectedCar?.localAlias ?: stringResource(R.string.msg_initializing),
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center
         )
@@ -150,7 +186,7 @@ private fun HomeContent(
 
         Button(
             onClick = onParkClick,
-            enabled = !uiState.isSaving && !uiState.isInitializing,
+            enabled = !uiState.isSaving && !uiState.isInitializing && uiState.selectedCar != null,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(64.dp)
@@ -175,6 +211,34 @@ private fun HomeContent(
             position = uiState.lastPosition,
             address = uiState.address,
             onOpenMaps = onOpenMaps
+        )
+    }
+}
+
+@Composable
+private fun CarSelector(
+    cars: List<KnownCar>,
+    selectedCarId: String?,
+    onSelect: (String) -> Unit,
+    onManage: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        cars.forEach { car ->
+            FilterChip(
+                selected = car.carId == selectedCarId,
+                onClick = { onSelect(car.carId) },
+                label = { Text(car.localAlias) },
+                modifier = Modifier.padding(end = 8.dp)
+            )
+        }
+        AssistChip(
+            onClick = onManage,
+            label = { Text(stringResource(R.string.manage_cars)) }
         )
     }
 }
@@ -242,13 +306,19 @@ private fun HomeContentPreview() {
     WhereIsMyCarTheme {
         HomeContent(
             uiState = HomeUiState(
-                carName = "La mia auto",
+                knownCars = listOf(
+                    KnownCar("id-1", "La mia auto"),
+                    KnownCar("id-2", "Auto 2")
+                ),
+                selectedCarId = "id-1",
                 isInitializing = false,
                 lastPosition = CarPosition(45.4642, 9.1900, System.currentTimeMillis(), 5.0),
                 address = "Piazza del Duomo, Milano"
             ),
             onParkClick = {},
-            onOpenMaps = {}
+            onOpenMaps = {},
+            onSelectCar = {},
+            onManageCars = {}
         )
     }
 }
