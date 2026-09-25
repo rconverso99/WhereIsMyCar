@@ -20,9 +20,9 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 
 ## 2. Stato attuale
 
-- **Step corrente:** `08-widget` (prossimo da iniziare)
-- **Ultimo step completato:** `07-sharing` — link `whereismycar://join?car=…&name=…`, intent-filter, bottone "Condividi" (share sheet), dialog di conferma, verifica esistenza su Firestore, gestione duplicati/errori. **Verificato E2E su emulatore** (link aggiunto ad "altra installazione", scrittura sullo stesso documento, errori gestiti)
-- **Branch attivo:** `step/08-widget`
+- **Step corrente:** `09-nfc-write` (prossimo da iniziare)
+- **Ultimo step completato:** `08-widget` — widget home screen (RemoteViews) che apre un dialog trasparente di scelta auto e salva la posizione. **Verificato su emulatore**: provider registrato e presente nel picker widget; dialog con lista auto; selezione salvata su Firestore; casi "nessuna auto" e "permesso mancante" gestiti senza crash
+- **Branch attivo:** `step/09-nfc-write`
 - **Data ultimo aggiornamento:** 2026-09-25
 
 ---
@@ -86,6 +86,10 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 | 2026-09-25 | Step 07 — il nome condiviso nel link è l'**alias locale** dell'auto (`localAlias`), cioè quello che il mittente vede. Il destinatario lo usa come proprio alias; il `name` su Firestore resta quello originale |
 | 2026-09-25 | Step 07 — prima di aggiungere, il link mostra un dialog di conferma ("Vuoi aggiungere l'auto '{nome}'?") e verifica via `getCar` che il documento esista; gestiti "auto già presente" e "auto non trovata". L'auto aggiunta viene selezionata e osservata |
 | 2026-09-25 | Step 07 — nota di test: per inviare un deep link da `adb` con più parametri serve quotare l'URI per la shell remota (`adb shell "am start -... -d 'whereismycar://…&name=…'"`), altrimenti la `&` spezza il comando |
+| 2026-09-25 | Step 08 — **RemoteViews** invece di Glance: il widget è un singolo bottone, quindi RemoteViews è più semplice, non aggiunge dipendenze e non rischia incompatibilità con il built-in Kotlin di AGP 9 (come consentito dallo step) |
+| 2026-09-25 | Step 08 — widget 2x1 (`CarWidgetProvider`), l'intero widget è cliccabile (PendingIntent sull'id radice) e apre `WidgetParkActivity` con tema `Theme.WhereIsMyCar.WidgetDialog` (finestra traslucida, chiusura toccando fuori) |
+| 2026-09-25 | Step 08 — `WidgetParkActivity` riusa `KnownCarsStore`, `FirestoreCarRepository` e `LocationProvider` (nessuna logica duplicata): mostra le auto, salva, Toast e si chiude. Se manca il permesso o non ci sono auto, mostra un messaggio + "Apri l'app" (il flusso permesso completo resta nell'app principale) |
+| 2026-09-25 | Step 08 — per testare il dialog del widget senza trascinarlo sulla home, è stato aggiunto `app/src/debug/AndroidManifest.xml` che rende `WidgetParkActivity` avviabile da adb **solo in debug** (nel release resta `exported=false`) |
 
 ---
 
@@ -119,10 +123,10 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 
 ## 6. Prossima azione consigliata
 
-Iniziare lo step `08-widget` sul branch `step/08-widget`: leggere
-`steps/08-widget.md`. Il widget aprirà un'activity trasparente in stile dialog
-per scegliere l'auto e salvare. Riusare `MainViewModel`/`FirestoreCarRepository`
-e decidere se usare Glance o RemoteViews (vedi step 00, sezione 2).
+Iniziare lo step `09-nfc-write` sul branch `step/09-nfc-write`: leggere
+`steps/09-nfc-write.md` e aggiungere la scrittura del tag NFC
+(`whereismycar://park?car={carId}`) scegliendo l'auto da "Gestisci auto".
+`KnownCarsStore` e il modello multi-auto sono già pronti.
 
 ---
 
