@@ -7,6 +7,7 @@
 
     <!-- NFC (step 09-10). Non obbligatorio: l'app funziona anche senza NFC. -->
     <uses-permission android:name="android.permission.NFC" />
+    <uses-permission android:name="android.permission.VIBRATE" />
     <uses-feature
         android:name="android.hardware.nfc"
         android:required="false" />
@@ -57,6 +58,23 @@
             android:name=".nfc.NfcWriteActivity"
             android:exported="false"
             android:label="@string/nfc_write_title" />
+
+        <!-- Lettura tag NFC: salva automaticamente la posizione (step 10). -->
+        <activity
+            android:name=".nfc.NfcParkActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:noHistory="true"
+            android:theme="@style/Theme.WhereIsMyCar.WidgetDialog">
+            <intent-filter>
+                <action android:name="android.nfc.action.NDEF_DISCOVERED" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data
+                    android:scheme="whereismycar"
+                    android:host="park" />
+            </intent-filter>
+        </activity>
 
         <!-- Widget home screen -->
         <receiver
