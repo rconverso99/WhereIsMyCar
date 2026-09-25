@@ -1,6 +1,9 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    // Legge app/google-services.json e genera le risorse di configurazione Firebase.
+    // Il file NON è versionato: va creato seguendo il README.
+    alias(libs.plugins.google.services)
 }
 
 android {
@@ -51,6 +54,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.activity.compose)
     implementation(libs.kotlinx.coroutines.android)
+
+    // Firebase: le versioni sono gestite dal BoM
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.firestore)
 
     // Compose: le versioni sono gestite dal BOM
     implementation(platform(libs.androidx.compose.bom))
