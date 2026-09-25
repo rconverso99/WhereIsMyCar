@@ -23,6 +23,20 @@ generato client-side, non enumerabile). I passaggi seguenti vanno fatti una
 volta sola sulla [Firebase Console](https://console.firebase.google.com/) e
 richiedono un account Google (il coding agent non ha accesso al browser).
 
+> ℹ️ Il progetto Firebase di questo repository **esiste già**:
+> `whereismycar-rconverso99` (vedi `.firebaserc`). Lavorando su questo repo puoi
+> saltare i punti 1–3 e fare solo il **punto 4** (ottenere
+> `app/google-services.json`) e, se necessario, il **punto 5** (regole).
+> I punti 1–3 servono solo se ricrei il progetto da zero.
+>
+> In alternativa alla console, con la
+> [Firebase CLI](https://firebase.google.com/docs/cli) (`firebase login`):
+> ```powershell
+> firebase apps:sdkconfig ANDROID "1:231968428372:android:4e9cbd68ae398be690b8c1" `
+>   --project whereismycar-rconverso99 --out app/google-services.json
+> firebase deploy --only firestore:rules
+> ```
+
 1. **Crea il progetto Firebase** — *Crea progetto* → nome a piacere
    (es. `WhereIsMyCar`) → resta sul piano **Spark (gratuito)**. Google
    Analytics è opzionale.
