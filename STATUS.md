@@ -20,9 +20,9 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 
 ## 2. Stato attuale
 
-- **Step corrente:** `09-nfc-write` (prossimo da iniziare)
-- **Ultimo step completato:** `08-widget` — widget home screen (RemoteViews) che apre un dialog trasparente di scelta auto e salva la posizione. **Verificato su emulatore**: provider registrato e presente nel picker widget; dialog con lista auto; selezione salvata su Firestore; casi "nessuna auto" e "permesso mancante" gestiti senza crash
-- **Branch attivo:** `step/09-nfc-write`
+- **Step corrente:** `10-nfc-read` (prossimo da iniziare)
+- **Ultimo step completato:** `09-nfc-write` — scrittura tag NFC: bottone "Tag NFC" in "Gestisci auto", `NfcWriteActivity` con `enableReaderMode`, record NDEF `whereismycar://park?car={id}`, gestione errori. **Verificato su emulatore il caso NFC assente** (nessun crash); la scrittura fisica va provata su un device con tag (l'emulatore non ha NFC)
+- **Branch attivo:** `step/10-nfc-read`
 - **Data ultimo aggiornamento:** 2026-09-25
 
 ---
@@ -90,6 +90,9 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 | 2026-09-25 | Step 08 — widget 2x1 (`CarWidgetProvider`), l'intero widget è cliccabile (PendingIntent sull'id radice) e apre `WidgetParkActivity` con tema `Theme.WhereIsMyCar.WidgetDialog` (finestra traslucida, chiusura toccando fuori) |
 | 2026-09-25 | Step 08 — `WidgetParkActivity` riusa `KnownCarsStore`, `FirestoreCarRepository` e `LocationProvider` (nessuna logica duplicata): mostra le auto, salva, Toast e si chiude. Se manca il permesso o non ci sono auto, mostra un messaggio + "Apri l'app" (il flusso permesso completo resta nell'app principale) |
 | 2026-09-25 | Step 08 — per testare il dialog del widget senza trascinarlo sulla home, è stato aggiunto `app/src/debug/AndroidManifest.xml` che rende `WidgetParkActivity` avviabile da adb **solo in debug** (nel release resta `exported=false`) |
+| 2026-09-25 | Step 09 — scrittura NFC con **`NfcAdapter.enableReaderMode`** (scelta al posto di `enableForegroundDispatch`), flag A/B/F/V + `SKIP_NDEF_CHECK`. La callback `onTagDiscovered` arriva su un thread binder: la scrittura NDEF è bloccante lì, poi l'esito torna sulla main thread |
+| 2026-09-25 | Step 09 — payload NDEF centralizzato in `nfc/NfcPayload.parkUri(carId)` → `whereismycar://park?car={carId}` (condiviso con lo step 10), con test unitario `NfcPayloadTest`. Scrittura via `Ndef` se già formattato (errore se di sola lettura), altrimenti `NdefFormatable`; i tag già scritti vengono sovrascritti |
+| 2026-09-25 | Step 09 — `NfcWriteActivity` esportata solo in debug (come `WidgetParkActivity`) per i test da adb; in release resta `exported=false`. L'emulatore non ha NFC, quindi il percorso "dispositivo senza NFC" è verificato; la scrittura su tag fisico è da testare su device reale |
 
 ---
 
@@ -123,10 +126,11 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 
 ## 6. Prossima azione consigliata
 
-Iniziare lo step `09-nfc-write` sul branch `step/09-nfc-write`: leggere
-`steps/09-nfc-write.md` e aggiungere la scrittura del tag NFC
-(`whereismycar://park?car={carId}`) scegliendo l'auto da "Gestisci auto".
-`KnownCarsStore` e il modello multi-auto sono già pronti.
+Iniziare lo step `10-nfc-read` sul branch `step/10-nfc-read`: leggere
+`steps/10-nfc-read.md` e intercettare l'URI `whereismycar://park?car={carId}`
+(intent-filter), salvando subito la posizione per quell'auto con feedback
+minimo. Riusare `NfcPayload` (formato URI), `FirestoreCarRepository` e
+`LocationProvider`.
 
 ---
 
