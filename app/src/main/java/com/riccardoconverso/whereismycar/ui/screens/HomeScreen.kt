@@ -36,6 +36,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -150,6 +151,7 @@ fun HomeScreen(
             onOpenMaps = onOpenMaps,
             onSelectCar = { viewModel.selectCar(it) },
             onManageCars = { showManageCars = true },
+            onRetry = { viewModel.retryInitialize() },
             modifier = Modifier.padding(innerPadding)
         )
     }
@@ -162,6 +164,7 @@ private fun HomeContent(
     onOpenMaps: (CarPosition) -> Unit,
     onSelectCar: (String) -> Unit,
     onManageCars: () -> Unit,
+    onRetry: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -188,11 +191,29 @@ private fun HomeContent(
             style = MaterialTheme.typography.headlineMedium
         )
         Spacer(Modifier.height(8.dp))
+        val initializationFailed = !uiState.isInitializing && uiState.selectedCar == null
         Text(
-            text = uiState.selectedCar?.localAlias ?: stringResource(R.string.msg_initializing),
+            text = uiState.selectedCar?.localAlias
+                ?: if (initializationFailed) {
+                    stringResource(R.string.error_no_connection)
+                } else {
+                    stringResource(R.string.msg_initializing)
+                },
             style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            color = if (initializationFailed) {
+                MaterialTheme.colorScheme.error
+            } else {
+                Color.Unspecified
+            }
         )
+
+        if (initializationFailed) {
+            Spacer(Modifier.height(12.dp))
+            OutlinedButton(onClick = onRetry) {
+                Text(stringResource(R.string.action_retry))
+            }
+        }
 
         Spacer(Modifier.height(40.dp))
 
@@ -330,7 +351,8 @@ private fun HomeContentPreview() {
             onParkClick = {},
             onOpenMaps = {},
             onSelectCar = {},
-            onManageCars = {}
+            onManageCars = {},
+            onRetry = {}
         )
     }
 }

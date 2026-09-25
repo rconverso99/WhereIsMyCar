@@ -6,6 +6,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeout
 import java.util.UUID
 
 /**
@@ -44,7 +45,7 @@ class FirestoreCarRepository(
      * (non indovinabile: è questo che fa da "segreto" senza login).
      * @return il `carId` appena creato.
      */
-    suspend fun createCar(name: String): String {
+    suspend fun createCar(name: String): String = withTimeout(NETWORK_TIMEOUT_MS) {
         val carId = UUID.randomUUID().toString()
         val data = mapOf(
             FIELD_NAME to name,
@@ -52,18 +53,20 @@ class FirestoreCarRepository(
             FIELD_CREATED_AT to System.currentTimeMillis()
         )
         cars.document(carId).set(data).await()
-        return carId
+        carId
     }
 
     /** Sovrascrive interamente il campo `lastPosition` del documento indicato. */
     suspend fun updateLastPosition(carId: String, position: CarPosition) {
-        val lastPosition = mapOf(
-            FIELD_LAT to position.lat,
-            FIELD_LNG to position.lng,
-            FIELD_TIMESTAMP to position.timestamp,
-            FIELD_ACCURACY to position.accuracy
-        )
-        cars.document(carId).update(FIELD_LAST_POSITION, lastPosition).await()
+        withTimeout(NETWORK_TIMEOUT_MS) {
+            val lastPosition = mapOf(
+                FIELD_LAT to position.lat,
+                FIELD_LNG to position.lng,
+                FIELD_TIMESTAMP to position.timestamp,
+                FIELD_ACCURACY to position.accuracy
+            )
+            cars.document(carId).update(FIELD_LAST_POSITION, lastPosition).await()
+        }
     }
 
     /**
@@ -106,6 +109,12 @@ class FirestoreCarRepository(
     }
 
     companion object {
+        /**
+         * Oltre questo limite le scritture falliscono, così l'UI non resta
+         * bloccata se Firestore è irraggiungibile (offline).
+         */
+        private const val NETWORK_TIMEOUT_MS = 15_000L
+
         const val COLLECTION = "cars"
         const val FIELD_NAME = "name"
         const val FIELD_LAST_POSITION = "lastPosition"
