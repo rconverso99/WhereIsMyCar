@@ -20,7 +20,7 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 
 ## 2. Stato attuale
 
-- **Step corrente:** post-MVP — **aggiornamenti in-app + configurazione NFC** (v0.2.4)
+- **Step corrente:** post-MVP — **aggiornamenti in-app + NFC MIME** (v0.2.5)
 - **Ultimo step completato:** `11-polish` — rifinitura finale: tema verde coerente con l'icona, gestione errori di rete con **timeout + "Riprova"**, README finale. **Verifica E2E dei tre entry point** (app, widget, NFC) su emulatore, nessun crash
 - **Post-MVP:** fix scrittura NFC (`FLAG_READER_SKIP_NDEF_CHECK` rimosso) e controllo aggiornamenti da GitHub Releases con download, verifica firma e installazione tramite package installer
 - **Branch attivo:** `main`
@@ -112,6 +112,7 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 | 2026-12-13 | **v0.2.2 (versionCode 4):** `NfcParkActivity` con `showWhenLocked`/`turnScreenOn` (manifest + fallback programmatico per API 26). È un **best-effort**: su Android stock il polling NFC è attivo solo a schermo sbloccato (`NFC_POLLING_MODE = SCREEN_STATE_ON_UNLOCKED`), quindi il tag non arriva proprio; su alcuni OEM che consegnano tag da lock screen l'activity può salvare senza sbloccare. Non è una soluzione garantita |
 | 2026-12-13 | **v0.2.3 (versionCode 5):** fix del prompt "Apri" su Android 17. `NfcParkActivity` ora dichiara `android:permission="android.permission.DISPATCH_NFC_MESSAGE"`: da API 37 il dispatcher NFC scarta le Activity non protette da questo permesso e mostra la notifica di apertura. Con il permesso il tag avvia direttamente l'activity. Il dispositivo di Riccardo è un Xiaomi 24094RAD4G con Android 17 (SDK 37) |
 | 2026-12-13 | **v0.2.4 (versionCode 6):** pannello **Configura NFC** in app. `NfcSetupState` legge `NfcAdapter.isTagIntentAppPreferenceSupported()`/`isTagIntentAllowed()` (API 36+) e `PowerManager.isIgnoringBatteryOptimizations()`; card sulla home + chip **NFC** + dialog con scorciatoie a `ACTION_CHANGE_TAG_INTENT_PREFERENCE`, `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (nuovo permesso) e scheda app per Autostart Xiaomi. `MainActivity.onResume` ricontrolla lo stato al ritorno dalle impostazioni. L'app non può concedere i permessi da sola: apre le schermate di sistema e l'utente conferma |
+| 2026-12-13 | **v0.2.5 (versionCode 7):** Android 17 `NotificationDispatcher` intercetta anche gli URI custom (`other scheme whereismycar`) e mostra la notifica "Apri" nonostante `DISPATCH_NFC_MESSAGE`. Il tag ora viene scritto come record NDEF **MIME** `application/vnd.whereismycar.park` (payload = carId UTF-8) + AAR, con nuovo `intent-filter` `NDEF_DISCOVERED` su `android:mimeType`; `NfcParkActivity` legge sia il MIME sia il vecchio URI per compatibilità. I tag già scritti vanno riscritti una volta. **Verificato sul device reale** (Xiaomi 24094RAD4G, Android 17): il tag MIME avvia direttamente l'app senza prompt |
 
 ---
 
@@ -147,8 +148,9 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
   emulatore sono stati verificati: provider/widget nel picker, dialog e
   salvataggio, e la lettura NFC simulando l'intent di sistema. Il 2026-12-13
   Riccardo ha provato la scrittura su un NTAG213 reale: falliva per
-  `FLAG_READER_SKIP_NDEF_CHECK` (vedi decisioni), rimosso. Resta da riprovare
-  scrittura e lettura sul tag fisico dopo il fix.
+  `FLAG_READER_SKIP_NDEF_CHECK` (vedi decisioni), rimosso. Dopo il fix il tag
+  è stato scritto e riscritto nel formato MIME; la lettura senza prompt è stata
+  **verificata sul dispositivo reale** (Xiaomi 24094RAD4G, Android 17).
 - **`app/src/debug/AndroidManifest.xml`** esporta `WidgetParkActivity` e
   `NfcWriteActivity` solo in debug, per poterle avviare da `adb` nei test.
   Non incide sul release (`exported=false`).
@@ -169,19 +171,13 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 
 ## 6. Prossima azione consigliata
 
-**MVP completo + aggiornamenti in-app (v0.2.0).** Prossimi passi:
-1. Aggiornare il telefono alla **v0.2.4** (via updater in-app o APK), aprirla e
-   toccare **Configura** nel riquadro NFC (o il chip **NFC**): l'app apre
-   **Avvio tramite NFC**, la richiesta batteria e la scheda app per Autostart.
-   Concedere le autorizzazioni e tornare indietro.
-2. Avvicinare il tag NTAG213 con schermo **sbloccato** e app chiusa: non deve
-   più comparire il prompt "Apri"; `NfcParkActivity` deve partire direttamente
-   grazie a `DISPATCH_NFC_MESSAGE` e all'autorizzazione di sistema.
-3. Se il prompt resta, ricollegare il telefono e leggere i log `NfcDispatcher`
-   per capire se è lo stato "stopped", la allowlist o un limite OEM.
-4. Testare il best-effort a telefono bloccato: funziona solo se l'OEM consegna
+**MVP completo + aggiornamenti in-app + NFC MIME (v0.2.5).** Prossimi passi:
+1. Il flusso NFC è **verificato sul dispositivo reale**: tag NTAG213 riscritto
+   nel formato MIME e avvio diretto senza prompt. Per i tag già in circolazione
+   ricordarsi di riscriverli una volta con la v0.2.5.
+2. Testare il best-effort a telefono bloccato: funziona solo se l'OEM consegna
    i tag NFC da lock screen. Per l'automazione garantita serve Bluetooth.
-5. Eventuali estensioni future: auto-park via Bluetooth/Android Auto, storico
+3. Eventuali estensioni future: auto-park via Bluetooth/Android Auto, storico
    posizioni, fallback web per i link di condivisione, login opzionale — oggi
    **fuori scope**.
 

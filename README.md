@@ -93,7 +93,9 @@ widget in una cella. Al tap scegli l'auto e la posizione viene salvata.
 ### Tag NFC
 1. *Gestisci auto* → **Tag NFC** sull'auto.
 2. Avvicina un tag NFC **vuoto o riscrivibile** (es. NTAG213/215): l'app scrive
-   `whereismycar://park?car={carId}`.
+   un record NDEF di tipo MIME `application/vnd.whereismycar.park` con l'ID
+   dell'auto. I tag scritti con le versioni precedenti (`whereismycar://...`)
+   restano supportati, ma vanno **riscritti una volta** con la v0.2.5.
 3. Da ora **appoggia il telefono al tag** per salvare la posizione al volo
    (vibrazione + messaggio, nessuna interazione). Funziona anche con l'app
    completamente chiusa, purché lo schermo sia acceso e sbloccato.
@@ -106,8 +108,10 @@ widget in una cella. Al tap scegli l'auto e la posizione viene salvata.
 
 > ℹ️ Da **Android 17** l'activity che riceve l'intent NFC è protetta con
 > `android.permission.DISPATCH_NFC_MESSAGE`: senza questo permesso il sistema
-> NFC scarta l'activity e mostra la notifica "Apri". Con il permesso il tag
-> avvia direttamente il salvataggio.
+> NFC scarta l'activity e mostra la notifica "Apri". Inoltre i tag con **URI
+> custom** passano dal dispatcher dei link e mostrano una conferma: per questo
+> dalla **v0.2.5** il tag usa un record **MIME**, che viene consegnato
+> direttamente all'app e avvia il salvataggio senza prompt.
 >
 > 🔧 Se compare ancora una conferma di Android, apri l'app e tocca **Configura**
 > nel riquadro NFC (o il chip **NFC**): l'app apre direttamente le schermate

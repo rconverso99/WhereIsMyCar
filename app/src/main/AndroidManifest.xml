@@ -83,6 +83,14 @@
             android:theme="@style/Theme.WhereIsMyCar.WidgetDialog"
             android:turnScreenOn="true"
             tools:targetApi="o_mr1">
+            <!-- Formato nuovo: record MIME, non passa dal dispatcher dei link. -->
+            <intent-filter>
+                <action android:name="android.nfc.action.NDEF_DISCOVERED" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/vnd.whereismycar.park" />
+            </intent-filter>
+
+            <!-- Formato storico: URI custom, mantenuto per i tag già scritti. -->
             <intent-filter>
                 <action android:name="android.nfc.action.NDEF_DISCOVERED" />
                 <category android:name="android.intent.category.DEFAULT" />

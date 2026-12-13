@@ -10,7 +10,6 @@ import android.nfc.NfcManager
 import android.nfc.Tag
 import android.nfc.tech.Ndef
 import android.nfc.tech.NdefFormatable
-import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
@@ -121,8 +120,21 @@ class NfcWriteActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
     /** Scrive il record NDEF sul tag. Restituisce `null` se ok, altrimenti il messaggio d'errore. */
     private fun writeTag(tag: Tag): String? {
         val id = carId ?: return getString(R.string.nfc_error_write_failed)
-        val uri = Uri.parse(NfcPayload.parkUri(id))
-        val message = NdefMessage(arrayOf(NdefRecord.createUri(uri)))
+
+        // Record MIME: evita il dispatcher dei link di Android 17. L'AAR
+        // aggiunge un'associazione esplicita al package come fallback.
+        val payload = NdefRecord(
+            NdefRecord.TNF_MIME_MEDIA,
+            NfcPayload.MIME_TYPE.toByteArray(Charsets.US_ASCII),
+            ByteArray(0),
+            id.toByteArray(Charsets.UTF_8)
+        )
+        val message = NdefMessage(
+            arrayOf(
+                payload,
+                NdefRecord.createApplicationRecord(packageName)
+            )
+        )
         return try {
             val ndef = Ndef.get(tag)
             if (ndef != null) {
