@@ -155,11 +155,14 @@ class NfcWriteActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
         private const val EXTRA_CAR_ID = "extra_car_id"
         private const val EXTRA_CAR_ALIAS = "extra_car_alias"
 
+        // NON aggiungere FLAG_READER_SKIP_NDEF_CHECK: salta il controllo NDEF e
+        // rimuove le tecnologie Ndef/NdefFormatable dal Tag consegnato a
+        // onTagDiscovered, facendo fallire la scrittura anche su tag validi
+        // (es. NTAG213) con "Tag non compatibile (non supporta NDEF)".
         private const val READER_FLAGS = NfcAdapter.FLAG_READER_NFC_A or
             NfcAdapter.FLAG_READER_NFC_B or
             NfcAdapter.FLAG_READER_NFC_F or
-            NfcAdapter.FLAG_READER_NFC_V or
-            NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK
+            NfcAdapter.FLAG_READER_NFC_V
 
         fun start(context: Context, car: KnownCar) {
             val intent = Intent(context, NfcWriteActivity::class.java).apply {
