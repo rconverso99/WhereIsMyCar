@@ -102,6 +102,11 @@ widget in una cella. Al tap scegli l'auto e la posizione viene salvata.
 > bloccato, ma su Android stock serve sbloccare. Per un'automazione affidabile
 > a telefono bloccato servirebbe un trigger diverso, es. Bluetooth/Android Auto.
 
+> ℹ️ Da **Android 17** l'activity che riceve l'intent NFC è protetta con
+> `android.permission.DISPATCH_NFC_MESSAGE`: senza questo permesso il sistema
+> NFC scarta l'activity e mostra la notifica "Apri". Con il permesso il tag
+> avvia direttamente il salvataggio.
+
 ### Condividere un'auto
 *Gestisci auto* → **Condividi** → invia il link. Chi lo apre con l'app installata
 vede *"Vuoi aggiungere l'auto '…'?"* e, se conferma, la aggiunge.

@@ -20,7 +20,7 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 
 ## 2. Stato attuale
 
-- **Step corrente:** post-MVP — **aggiornamenti in-app + best-effort NFC lock screen** (v0.2.2)
+- **Step corrente:** post-MVP — **aggiornamenti in-app + NFC Android 17** (v0.2.3)
 - **Ultimo step completato:** `11-polish` — rifinitura finale: tema verde coerente con l'icona, gestione errori di rete con **timeout + "Riprova"**, README finale. **Verifica E2E dei tre entry point** (app, widget, NFC) su emulatore, nessun crash
 - **Post-MVP:** fix scrittura NFC (`FLAG_READER_SKIP_NDEF_CHECK` rimosso) e controllo aggiornamenti da GitHub Releases con download, verifica firma e installazione tramite package installer
 - **Branch attivo:** `main`
@@ -110,6 +110,7 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 | 2026-12-13 | La verifica della firma dell'APK scaricato è **obbligatoria**; un download non verificato non viene mai installato. Android richiede comunque la conferma dell'utente e il permesso "installa app sconosciute": nessun aggiornamento silenzioso |
 | 2026-12-13 | **v0.2.1 (versionCode 3):** fallback senza API con cache-buster sul redirect `releases/latest` (la CDN GitHub può servire per qualche minuto un redirect "latest" vecchio). Release di verifica end-to-end del flusso v0.2.0 → v0.2.1 |
 | 2026-12-13 | **v0.2.2 (versionCode 4):** `NfcParkActivity` con `showWhenLocked`/`turnScreenOn` (manifest + fallback programmatico per API 26). È un **best-effort**: su Android stock il polling NFC è attivo solo a schermo sbloccato (`NFC_POLLING_MODE = SCREEN_STATE_ON_UNLOCKED`), quindi il tag non arriva proprio; su alcuni OEM che consegnano tag da lock screen l'activity può salvare senza sbloccare. Non è una soluzione garantita |
+| 2026-12-13 | **v0.2.3 (versionCode 5):** fix del prompt "Apri" su Android 17. `NfcParkActivity` ora dichiara `android:permission="android.permission.DISPATCH_NFC_MESSAGE"`: da API 37 il dispatcher NFC scarta le Activity non protette da questo permesso e mostra la notifica di apertura. Con il permesso il tag avvia direttamente l'activity. Il dispositivo di Riccardo è un Xiaomi 24094RAD4G con Android 17 (SDK 37) |
 
 ---
 
