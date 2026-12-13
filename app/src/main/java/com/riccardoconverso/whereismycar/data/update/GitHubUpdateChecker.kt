@@ -67,7 +67,9 @@ class GitHubUpdateChecker(
      */
     private fun fetchLatestFromRedirect(currentVersionName: String): AppUpdate? {
         val connection = try {
-            (URL("https://github.com/$owner/$repo/releases/latest")
+            // Il parametro evita che la CDN di GitHub serva un redirect
+            // "latest" in cache verso una release precedente.
+            (URL("https://github.com/$owner/$repo/releases/latest?ts=${System.currentTimeMillis()}")
                 .openConnection() as HttpURLConnection).apply {
                 connectTimeout = 15_000
                 readTimeout = 15_000

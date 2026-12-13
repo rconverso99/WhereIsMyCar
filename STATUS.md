@@ -20,7 +20,7 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 
 ## 2. Stato attuale
 
-- **Step corrente:** post-MVP — **aggiornamenti in-app** (v0.2.0)
+- **Step corrente:** post-MVP — **aggiornamenti in-app** (v0.2.1)
 - **Ultimo step completato:** `11-polish` — rifinitura finale: tema verde coerente con l'icona, gestione errori di rete con **timeout + "Riprova"**, README finale. **Verifica E2E dei tre entry point** (app, widget, NFC) su emulatore, nessun crash
 - **Post-MVP:** fix scrittura NFC (`FLAG_READER_SKIP_NDEF_CHECK` rimosso) e controllo aggiornamenti da GitHub Releases con download, verifica firma e installazione tramite package installer
 - **Branch attivo:** `main`
@@ -108,6 +108,7 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 | 2026-12-13 | **Repository reso pubblico** (`rconverso99/WhereIsMyCar`) per permettere all'app di leggere le release GitHub senza token. Nessun segreto era versionato (keystore, `google-services.json`, `local.properties`, `keystore.properties` restano ignorati) |
 | 2026-12-13 | **Aggiornamenti in-app (v0.2.0, versionCode 2):** l'app interroga `releases/latest` su GitHub all'apertura (throttle 30 min, errori silenziosi, **solo build release**). Se il tag è più recente mostra un dialog con le note; l'utente può scaricare l'APK, che viene verificato (package name, `versionCode` maggiore, stesso certificato SHA-256) prima di passare l'APK al package installer via `FileProvider` + `ACTION_VIEW`. Aggiunti `INTERNET`, `REQUEST_INSTALL_PACKAGES`, provider `FileProvider`, `UpdateDialog`, `GitHubUpdateChecker`, `UpdateInstaller` e test JVM del confronto versioni/parsing |
 | 2026-12-13 | La verifica della firma dell'APK scaricato è **obbligatoria**; un download non verificato non viene mai installato. Android richiede comunque la conferma dell'utente e il permesso "installa app sconosciute": nessun aggiornamento silenzioso |
+| 2026-12-13 | **v0.2.1 (versionCode 3):** fallback senza API con cache-buster sul redirect `releases/latest` (la CDN GitHub può servire per qualche minuto un redirect "latest" vecchio). Release di verifica end-to-end del flusso v0.2.0 → v0.2.1 |
 
 ---
 
