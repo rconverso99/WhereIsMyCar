@@ -169,15 +169,17 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 ## 6. Prossima azione consigliata
 
 **MVP completo + aggiornamenti in-app (v0.2.0).** Prossimi passi:
-1. Installare la **v0.2.0** (release già pubblicata) sul telefono e aprirla:
-   deve proporre la **v0.2.1** (release di verifica). Completare download,
-   installazione e conferma del package installer.
-2. Sulla versione aggiornata verificare scrittura/lettura NFC del tag NTAG213
-   reale con app chiusa e schermo **sbloccato**. Poi provare il best-effort a
-   telefono bloccato: funziona solo se l'OEM consegna i tag NFC da lock screen.
-3. Eventuali estensioni future: auto-park via Bluetooth/Android Auto per il
-   funzionamento garantito a telefono bloccato, storico posizioni, fallback web
-   per i link di condivisione, login opzionale — oggi **fuori scope**.
+1. Aggiornare il telefono alla **v0.2.3** (via updater in-app o APK) e aprire
+   l'app una volta: serve a uscire dallo stato "stopped" di Android 17.
+2. Avvicinare il tag NTAG213 con schermo **sbloccato** e app chiusa: non deve
+   più comparire il prompt "Apri"; `NfcParkActivity` deve partire direttamente
+   grazie al permesso `DISPATCH_NFC_MESSAGE`. Se compare ancora una notifica,
+   controllare **Impostazioni → App → Accesso speciale → Avvio tramite NFC**.
+3. Testare il best-effort a telefono bloccato: funziona solo se l'OEM consegna
+   i tag NFC da lock screen. Per l'automazione garantita serve Bluetooth.
+4. Eventuali estensioni future: auto-park via Bluetooth/Android Auto, storico
+   posizioni, fallback web per i link di condivisione, login opzionale — oggi
+   **fuori scope**.
 
 ---
 
