@@ -29,6 +29,8 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // Controllo aggiornamenti all'apertura (throttled nel ViewModel; no-op in debug).
         viewModel.checkForUpdates()
+        // Rilegge lo stato delle autorizzazioni NFC al ritorno dalle impostazioni.
+        viewModel.refreshNfcSetup()
     }
 
     override fun onNewIntent(intent: Intent) {

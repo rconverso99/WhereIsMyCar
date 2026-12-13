@@ -20,7 +20,7 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 
 ## 2. Stato attuale
 
-- **Step corrente:** post-MVP — **aggiornamenti in-app + NFC Android 17** (v0.2.3)
+- **Step corrente:** post-MVP — **aggiornamenti in-app + configurazione NFC** (v0.2.4)
 - **Ultimo step completato:** `11-polish` — rifinitura finale: tema verde coerente con l'icona, gestione errori di rete con **timeout + "Riprova"**, README finale. **Verifica E2E dei tre entry point** (app, widget, NFC) su emulatore, nessun crash
 - **Post-MVP:** fix scrittura NFC (`FLAG_READER_SKIP_NDEF_CHECK` rimosso) e controllo aggiornamenti da GitHub Releases con download, verifica firma e installazione tramite package installer
 - **Branch attivo:** `main`
@@ -111,6 +111,7 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 | 2026-12-13 | **v0.2.1 (versionCode 3):** fallback senza API con cache-buster sul redirect `releases/latest` (la CDN GitHub può servire per qualche minuto un redirect "latest" vecchio). Release di verifica end-to-end del flusso v0.2.0 → v0.2.1 |
 | 2026-12-13 | **v0.2.2 (versionCode 4):** `NfcParkActivity` con `showWhenLocked`/`turnScreenOn` (manifest + fallback programmatico per API 26). È un **best-effort**: su Android stock il polling NFC è attivo solo a schermo sbloccato (`NFC_POLLING_MODE = SCREEN_STATE_ON_UNLOCKED`), quindi il tag non arriva proprio; su alcuni OEM che consegnano tag da lock screen l'activity può salvare senza sbloccare. Non è una soluzione garantita |
 | 2026-12-13 | **v0.2.3 (versionCode 5):** fix del prompt "Apri" su Android 17. `NfcParkActivity` ora dichiara `android:permission="android.permission.DISPATCH_NFC_MESSAGE"`: da API 37 il dispatcher NFC scarta le Activity non protette da questo permesso e mostra la notifica di apertura. Con il permesso il tag avvia direttamente l'activity. Il dispositivo di Riccardo è un Xiaomi 24094RAD4G con Android 17 (SDK 37) |
+| 2026-12-13 | **v0.2.4 (versionCode 6):** pannello **Configura NFC** in app. `NfcSetupState` legge `NfcAdapter.isTagIntentAppPreferenceSupported()`/`isTagIntentAllowed()` (API 36+) e `PowerManager.isIgnoringBatteryOptimizations()`; card sulla home + chip **NFC** + dialog con scorciatoie a `ACTION_CHANGE_TAG_INTENT_PREFERENCE`, `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (nuovo permesso) e scheda app per Autostart Xiaomi. `MainActivity.onResume` ricontrolla lo stato al ritorno dalle impostazioni. L'app non può concedere i permessi da sola: apre le schermate di sistema e l'utente conferma |
 
 ---
 
@@ -169,15 +170,18 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 ## 6. Prossima azione consigliata
 
 **MVP completo + aggiornamenti in-app (v0.2.0).** Prossimi passi:
-1. Aggiornare il telefono alla **v0.2.3** (via updater in-app o APK) e aprire
-   l'app una volta: serve a uscire dallo stato "stopped" di Android 17.
+1. Aggiornare il telefono alla **v0.2.4** (via updater in-app o APK), aprirla e
+   toccare **Configura** nel riquadro NFC (o il chip **NFC**): l'app apre
+   **Avvio tramite NFC**, la richiesta batteria e la scheda app per Autostart.
+   Concedere le autorizzazioni e tornare indietro.
 2. Avvicinare il tag NTAG213 con schermo **sbloccato** e app chiusa: non deve
    più comparire il prompt "Apri"; `NfcParkActivity` deve partire direttamente
-   grazie al permesso `DISPATCH_NFC_MESSAGE`. Se compare ancora una notifica,
-   controllare **Impostazioni → App → Accesso speciale → Avvio tramite NFC**.
-3. Testare il best-effort a telefono bloccato: funziona solo se l'OEM consegna
+   grazie a `DISPATCH_NFC_MESSAGE` e all'autorizzazione di sistema.
+3. Se il prompt resta, ricollegare il telefono e leggere i log `NfcDispatcher`
+   per capire se è lo stato "stopped", la allowlist o un limite OEM.
+4. Testare il best-effort a telefono bloccato: funziona solo se l'OEM consegna
    i tag NFC da lock screen. Per l'automazione garantita serve Bluetooth.
-4. Eventuali estensioni future: auto-park via Bluetooth/Android Auto, storico
+5. Eventuali estensioni future: auto-park via Bluetooth/Android Auto, storico
    posizioni, fallback web per i link di condivisione, login opzionale — oggi
    **fuori scope**.
 

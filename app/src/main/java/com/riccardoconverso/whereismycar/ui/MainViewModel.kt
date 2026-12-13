@@ -3,6 +3,9 @@ package com.riccardoconverso.whereismycar.ui
 import android.app.Application
 import android.content.pm.ApplicationInfo
 import android.net.Uri
+import android.nfc.NfcAdapter
+import android.os.Build
+import android.os.PowerManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.riccardoconverso.whereismycar.R
@@ -71,6 +74,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _updateState = MutableStateFlow<UpdateUiState>(UpdateUiState.Hidden)
     val updateState: StateFlow<UpdateUiState> = _updateState.asStateFlow()
+
+    private val _nfcSetupState = MutableStateFlow(NfcSetupState())
+    val nfcSetupState: StateFlow<NfcSetupState> = _nfcSetupState.asStateFlow()
 
     private var observeJob: Job? = null
     private var updateDownloadJob: Job? = null
@@ -193,6 +199,45 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (_uiState.value.isInitializing) return
         _uiState.update { it.copy(isInitializing = true) }
         viewModelScope.launch { initialize() }
+    }
+
+    // --- Configurazione NFC -------------------------------------------------
+
+    /**
+     * Rilegge lo stato delle autorizzazioni NFC/batteria. Va chiamata in
+     * `onResume`, così al ritorno dalle impostazioni il pannello si aggiorna.
+     */
+    @Suppress("DEPRECATION")
+    fun refreshNfcSetup() {
+        val app = getApplication<Application>()
+        val adapter = NfcAdapter.getDefaultAdapter(app)
+        if (adapter == null) {
+            _nfcSetupState.value = NfcSetupState(nfcAvailable = false)
+            return
+        }
+
+        var launchSupported = false
+        var launchAllowed = true
+        if (Build.VERSION.SDK_INT >= 36) {
+            launchSupported = runCatching {
+                adapter.isTagIntentAppPreferenceSupported
+            }.getOrDefault(false)
+            if (launchSupported) {
+                launchAllowed = runCatching { adapter.isTagIntentAllowed }.getOrDefault(true)
+            }
+        }
+
+        val powerManager = app.getSystemService(PowerManager::class.java)
+        val batteryOptimized = powerManager?.let {
+            !it.isIgnoringBatteryOptimizations(app.packageName)
+        } ?: false
+
+        _nfcSetupState.value = NfcSetupState(
+            nfcAvailable = true,
+            launchPreferenceSupported = launchSupported,
+            launchPreferenceAllowed = launchAllowed,
+            batteryOptimizationEnabled = batteryOptimized
+        )
     }
 
     // --- Aggiornamenti in-app ----------------------------------------------

@@ -27,6 +27,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,10 +49,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.riccardoconverso.whereismycar.R
 import com.riccardoconverso.whereismycar.data.CarPosition
 import com.riccardoconverso.whereismycar.data.local.KnownCar
+import com.riccardoconverso.whereismycar.nfc.NfcSystemSettings
 import com.riccardoconverso.whereismycar.nfc.NfcWriteActivity
 import com.riccardoconverso.whereismycar.ui.HomeUiState
 import com.riccardoconverso.whereismycar.ui.MainViewModel
 import com.riccardoconverso.whereismycar.ui.MapsLauncher
+import com.riccardoconverso.whereismycar.ui.NfcSetupState
 import com.riccardoconverso.whereismycar.ui.ShareLauncher
 import com.riccardoconverso.whereismycar.ui.UpdateUiState
 import com.riccardoconverso.whereismycar.ui.theme.WhereIsMyCarTheme
@@ -73,9 +76,15 @@ fun HomeScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val updateState by viewModel.updateState.collectAsStateWithLifecycle()
+    val nfcSetupState by viewModel.nfcSetupState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     var showManageCars by remember { mutableStateOf(false) }
+    var showNfcSetup by remember { mutableStateOf(false) }
+
+    LaunchedEffect(nfcSetupState.needsAttention) {
+        if (!nfcSetupState.needsAttention) showNfcSetup = false
+    }
 
     LaunchedEffect(Unit) {
         viewModel.messages.collect { message ->
@@ -153,12 +162,24 @@ fun HomeScreen(
         )
     }
 
+    if (showNfcSetup) {
+        NfcSetupDialog(
+            state = nfcSetupState,
+            onOpenLaunchSettings = { NfcSystemSettings.openTagLaunchSettings(context) },
+            onRequestBattery = { NfcSystemSettings.requestIgnoreBatteryOptimizations(context) },
+            onOpenAppSettings = { NfcSystemSettings.openAppSettings(context) },
+            onDismiss = { showNfcSetup = false }
+        )
+    }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
         HomeContent(
             uiState = uiState,
+            nfcSetupState = nfcSetupState,
+            onNfcSetup = { showNfcSetup = true },
             onParkClick = onParkClick,
             onOpenMaps = onOpenMaps,
             onSelectCar = { viewModel.selectCar(it) },
@@ -172,6 +193,8 @@ fun HomeScreen(
 @Composable
 private fun HomeContent(
     uiState: HomeUiState,
+    nfcSetupState: NfcSetupState,
+    onNfcSetup: () -> Unit,
     onParkClick: () -> Unit,
     onOpenMaps: (CarPosition) -> Unit,
     onSelectCar: (String) -> Unit,
@@ -193,9 +216,15 @@ private fun HomeContent(
                 cars = uiState.knownCars,
                 selectedCarId = uiState.selectedCarId,
                 onSelect = onSelectCar,
-                onManage = onManageCars
+                onManage = onManageCars,
+                onNfcSetup = onNfcSetup
             )
             Spacer(Modifier.height(24.dp))
+        }
+
+        if (nfcSetupState.needsAttention) {
+            NfcSetupCard(onConfigure = onNfcSetup)
+            Spacer(Modifier.height(16.dp))
         }
 
         Text(
@@ -265,7 +294,8 @@ private fun CarSelector(
     cars: List<KnownCar>,
     selectedCarId: String?,
     onSelect: (String) -> Unit,
-    onManage: () -> Unit
+    onManage: () -> Unit,
+    onNfcSetup: () -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -285,6 +315,35 @@ private fun CarSelector(
             onClick = onManage,
             label = { Text(stringResource(R.string.manage_cars)) }
         )
+        AssistChip(
+            onClick = onNfcSetup,
+            label = { Text(stringResource(R.string.nfc_setup_chip)) },
+            modifier = Modifier.padding(start = 8.dp)
+        )
+    }
+}
+
+@Composable
+private fun NfcSetupCard(onConfigure: () -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = stringResource(R.string.nfc_setup_card_title),
+                style = MaterialTheme.typography.titleMedium
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.nfc_setup_card_message),
+                style = MaterialTheme.typography.bodySmall
+            )
+            Spacer(Modifier.height(8.dp))
+            TextButton(
+                onClick = onConfigure,
+                modifier = Modifier.align(Alignment.End)
+            ) {
+                Text(stringResource(R.string.nfc_setup_config))
+            }
+        }
     }
 }
 
@@ -360,6 +419,8 @@ private fun HomeContentPreview() {
                 lastPosition = CarPosition(45.4642, 9.1900, System.currentTimeMillis(), 5.0),
                 address = "Piazza del Duomo, Milano"
             ),
+            nfcSetupState = NfcSetupState(),
+            onNfcSetup = {},
             onParkClick = {},
             onOpenMaps = {},
             onSelectCar = {},

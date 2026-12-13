@@ -13,6 +13,10 @@
     <!-- NFC (step 09-10). Non obbligatorio: l'app funziona anche senza NFC. -->
     <uses-permission android:name="android.permission.NFC" />
     <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!-- Pannello "Configura NFC": chiede al sistema di escludere l'app dalle
+         restrizioni batteria (su Xiaomi evita che l'app finisca in "stopped"). -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-feature
         android:name="android.hardware.nfc"
         android:required="false" />

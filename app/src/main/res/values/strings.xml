@@ -76,6 +76,22 @@
     <string name="update_error_install">Impossibile avviare l\'installazione. Riprova.</string>
     <string name="update_retry">Riprova</string>
 
+    <!-- Configurazione NFC di sistema -->
+    <string name="nfc_setup_chip">NFC</string>
+    <string name="nfc_setup_card_title">Configura il tag NFC</string>
+    <string name="nfc_setup_card_message">Per aprire l\'app col tag senza conferme, abilita l\'avvio tramite NFC e togli le restrizioni batteria.</string>
+    <string name="nfc_setup_config">Configura</string>
+    <string name="nfc_setup_dialog_title">Autorizzazioni NFC</string>
+    <string name="nfc_setup_dialog_message">L\'app non può concedere queste autorizzazioni da sola: ti apre la schermata di sistema, tu confermi e torni qui. Su Xiaomi abilita anche Autostart nelle impostazioni dell\'app.</string>
+    <string name="nfc_setup_launch">Avvio tramite NFC</string>
+    <string name="nfc_setup_launch_allowed">✓ Avvio tramite NFC attivo</string>
+    <string name="nfc_setup_launch_missing">✗ Avvio tramite NFC da abilitare</string>
+    <string name="nfc_setup_battery">Batteria senza restrizioni</string>
+    <string name="nfc_setup_battery_allowed">✓ Batteria senza restrizioni</string>
+    <string name="nfc_setup_battery_missing">✗ Batteria con restrizioni</string>
+    <string name="nfc_setup_app_settings">Impostazioni app (autostart)</string>
+    <string name="nfc_setup_close">Chiudi</string>
+
     <!-- Widget home screen (step 08) -->
     <string name="widget_label">Parcheggiata qui</string>
     <string name="widget_description">Salva la posizione dell\'auto con un tocco</string>

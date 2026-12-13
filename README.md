@@ -60,6 +60,8 @@ screen o con un **tag NFC** appoggiato in auto — e puoi gestire **più auto** 
 - 🔔 **Aggiornamenti in-app** — all'apertura l'app controlla le release GitHub:
   se c'è una versione nuova propone di scaricarla e installarla, verificando
   prima la firma dell'APK.
+- 🔧 **Configura NFC** — pannello che controlla "Avvio tramite NFC" e le
+  restrizioni batteria, con scorciatoie dirette alle impostazioni di sistema.
 - 🔗 **Condivisione senza account** — genera un link `whereismycar://join?…`; chi
   lo apre aggiunge la stessa auto e da quel momento leggete/scrivete lo stesso
   dato.
@@ -106,6 +108,10 @@ widget in una cella. Al tap scegli l'auto e la posizione viene salvata.
 > `android.permission.DISPATCH_NFC_MESSAGE`: senza questo permesso il sistema
 > NFC scarta l'activity e mostra la notifica "Apri". Con il permesso il tag
 > avvia direttamente il salvataggio.
+>
+> 🔧 Se compare ancora una conferma di Android, apri l'app e tocca **Configura**
+> nel riquadro NFC (o il chip **NFC**): l'app apre direttamente le schermate
+> **Avvio tramite NFC** e **Batteria/Autostart** e ricontrolla al ritorno.
 
 ### Condividere un'auto
 *Gestisci auto* → **Condividi** → invia il link. Chi lo apre con l'app installata
