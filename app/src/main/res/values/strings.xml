@@ -59,6 +59,23 @@
     <string name="nfc_park_permission_missing">Serve il permesso di posizione: apri l\'app per concederlo.</string>
     <string name="nfc_park_save_failed">Impossibile salvare la posizione.</string>
 
+    <!-- Aggiornamenti in-app (GitHub Releases) -->
+    <string name="update_available_title">Nuova versione disponibile</string>
+    <string name="update_available_message">La versione %1$s è disponibile. Vuoi scaricarla e installarla ora?</string>
+    <string name="update_release_notes">Novità:</string>
+    <string name="update_download">Aggiorna</string>
+    <string name="update_later">Più tardi</string>
+    <string name="update_downloading">Download in corso… %1$d%%</string>
+    <string name="update_downloading_unknown">Download in corso…</string>
+    <string name="update_downloaded">Download completato. Tocca Installa per continuare.</string>
+    <string name="update_install">Installa</string>
+    <string name="update_install_hint">Android chiederà conferma dell\'installazione. Al primo aggiornamento potrebbe essere necessario consentire a WhereIsMyCar? di installare app sconosciute.</string>
+    <string name="update_permission_message">Per installare l\'aggiornamento, consenti a WhereIsMyCar? di installare app sconosciute, poi torna qui e tocca di nuovo Installa.</string>
+    <string name="update_error_download">Download non riuscito. Controlla la connessione e riprova.</string>
+    <string name="update_error_verify">L\'APK scaricato non è valido o non è firmato con la stessa chiave dell\'app. Aggiornamento annullato.</string>
+    <string name="update_error_install">Impossibile avviare l\'installazione. Riprova.</string>
+    <string name="update_retry">Riprova</string>
+
     <!-- Widget home screen (step 08) -->
     <string name="widget_label">Parcheggiata qui</string>
     <string name="widget_description">Salva la posizione dell\'auto con un tocco</string>
