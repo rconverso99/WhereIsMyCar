@@ -53,6 +53,7 @@ import com.riccardoconverso.whereismycar.ui.HomeUiState
 import com.riccardoconverso.whereismycar.ui.MainViewModel
 import com.riccardoconverso.whereismycar.ui.MapsLauncher
 import com.riccardoconverso.whereismycar.ui.ShareLauncher
+import com.riccardoconverso.whereismycar.ui.UpdateUiState
 import com.riccardoconverso.whereismycar.ui.theme.WhereIsMyCarTheme
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -71,6 +72,7 @@ fun HomeScreen(
     viewModel: MainViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     var showManageCars by remember { mutableStateOf(false) }
@@ -138,6 +140,16 @@ fun HomeScreen(
             name = request.name,
             onConfirm = { viewModel.confirmShare() },
             onDismiss = { viewModel.dismissShare() }
+        )
+    }
+
+    (updateState as? UpdateUiState.Available)?.let { update ->
+        UpdateDialog(
+            state = update,
+            onDownload = { viewModel.downloadUpdate() },
+            onInstall = { viewModel.installDownloadedUpdate() },
+            onRetry = { viewModel.downloadUpdate() },
+            onDismiss = { viewModel.dismissUpdate() }
         )
     }
 

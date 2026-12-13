@@ -1,6 +1,7 @@
 package com.riccardoconverso.whereismycar.ui
 
 import android.app.Application
+import android.content.pm.ApplicationInfo
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -12,6 +13,11 @@ import com.riccardoconverso.whereismycar.data.local.KnownCar
 import com.riccardoconverso.whereismycar.data.local.KnownCarsStore
 import com.riccardoconverso.whereismycar.data.location.LocationUnavailableException
 import com.riccardoconverso.whereismycar.data.location.ReverseGeocoder
+import com.riccardoconverso.whereismycar.data.update.GitHubUpdateChecker
+import com.riccardoconverso.whereismycar.data.update.InstallResult
+import com.riccardoconverso.whereismycar.data.update.InvalidApkException
+import com.riccardoconverso.whereismycar.data.update.UpdateInstaller
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.channels.Channel
@@ -54,6 +60,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val carRepository = FirestoreCarRepository()
     private val parkCarUseCase = ParkCarUseCase(application)
     private val reverseGeocoder = ReverseGeocoder(application)
+    private val updateChecker = GitHubUpdateChecker()
+    private val updateInstaller = UpdateInstaller(application)
 
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
@@ -61,7 +69,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _messages = Channel<UiMessage>(Channel.BUFFERED)
     val messages = _messages.receiveAsFlow()
 
+    private val _updateState = MutableStateFlow<UpdateUiState>(UpdateUiState.Hidden)
+    val updateState: StateFlow<UpdateUiState> = _updateState.asStateFlow()
+
     private var observeJob: Job? = null
+    private var updateDownloadJob: Job? = null
+    private var lastUpdateCheckAt = 0L
     private var lastGeocodedTimestamp: Long? = null
 
     init {
@@ -180,6 +193,120 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (_uiState.value.isInitializing) return
         _uiState.update { it.copy(isInitializing = true) }
         viewModelScope.launch { initialize() }
+    }
+
+    // --- Aggiornamenti in-app ----------------------------------------------
+
+    /**
+     * Controlla se su GitHub esiste una release più recente. Il controllo è
+     * silenzioso (nessun errore se offline) e limitato a una volta ogni
+     * [UPDATE_CHECK_INTERVAL_MS] per non consumare il rate limit dell'API.
+     *
+     * Non viene eseguito nelle build di debug: l'APK release è firmato con una
+     * chiave diversa e non potrebbe essere installato sopra una build debug.
+     */
+    @Suppress("DEPRECATION")
+    fun checkForUpdates() {
+        val app = getApplication<Application>()
+        if (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) return
+        if (_updateState.value !is UpdateUiState.Hidden) return
+
+        val now = System.currentTimeMillis()
+        if (now - lastUpdateCheckAt < UPDATE_CHECK_INTERVAL_MS) return
+        lastUpdateCheckAt = now
+
+        viewModelScope.launch {
+            val currentVersion = runCatching {
+                app.packageManager.getPackageInfo(app.packageName, 0).versionName
+            }.getOrNull() ?: return@launch
+
+            val update = try {
+                updateChecker.checkForUpdate(currentVersion)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            } ?: return@launch
+
+            if (_updateState.value is UpdateUiState.Hidden) {
+                _updateState.value = UpdateUiState.Available(update)
+            }
+        }
+    }
+
+    /** Scarica l'APK della release proposta e ne verifica firma e versione. */
+    fun downloadUpdate() {
+        val state = _updateState.value as? UpdateUiState.Available ?: return
+        if (state.downloadState is UpdateDownloadState.Downloading) return
+
+        updateDownloadJob?.cancel()
+        updateDownloadJob = viewModelScope.launch {
+            val app = getApplication<Application>()
+            _updateState.value = state.copy(downloadState = UpdateDownloadState.Downloading(null))
+            try {
+                val apk = updateInstaller.download(state.update) { percent ->
+                    _updateState.update { current ->
+                        if (current is UpdateUiState.Available &&
+                            current.update.downloadUrl == state.update.downloadUrl &&
+                            current.downloadState is UpdateDownloadState.Downloading
+                        ) {
+                            current.copy(downloadState = UpdateDownloadState.Downloading(percent))
+                        } else {
+                            current
+                        }
+                    }
+                }
+                _updateState.value = state.copy(downloadState = UpdateDownloadState.Downloaded(apk))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: InvalidApkException) {
+                _updateState.value = state.copy(
+                    downloadState = UpdateDownloadState.Error(
+                        app.getString(R.string.update_error_verify)
+                    )
+                )
+            } catch (e: Exception) {
+                _updateState.value = state.copy(
+                    downloadState = UpdateDownloadState.Error(
+                        app.getString(R.string.update_error_download)
+                    )
+                )
+            }
+        }
+    }
+
+    /** Lancia il package installer, o apre le impostazioni se manca il permesso. */
+    fun installDownloadedUpdate() {
+        val state = _updateState.value as? UpdateUiState.Available ?: return
+        val apk = when (val downloadState = state.downloadState) {
+            is UpdateDownloadState.Downloaded -> downloadState.apkFile
+            is UpdateDownloadState.NeedsInstallPermission -> downloadState.apkFile
+            else -> return
+        }
+
+        when (updateInstaller.install(apk)) {
+            InstallResult.STARTED -> Unit
+            InstallResult.NEEDS_PERMISSION -> {
+                updateInstaller.openInstallPermissionSettings()
+                _updateState.value = state.copy(
+                    downloadState = UpdateDownloadState.NeedsInstallPermission(apk)
+                )
+            }
+            InstallResult.FAILED -> {
+                _updateState.value = state.copy(
+                    downloadState = UpdateDownloadState.Error(
+                        getApplication<Application>().getString(R.string.update_error_install)
+                    )
+                )
+            }
+        }
+    }
+
+    /** Chiude il dialogo e annulla un eventuale download in corso. */
+    fun dismissUpdate() {
+        updateDownloadJob?.cancel()
+        updateDownloadJob = null
+        _updateState.value = UpdateUiState.Hidden
     }
 
     // --- Condivisione (step 07) --------------------------------------------
@@ -336,5 +463,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }.onFailure {
             _messages.send(UiMessage(app.getString(R.string.error_create_car), isError = true))
         }.getOrNull()
+    }
+
+    private companion object {
+        /** Intervallo minimo tra due controlli aggiornamenti nello stesso processo. */
+        const val UPDATE_CHECK_INTERVAL_MS = 30 * 60 * 1000L
     }
 }

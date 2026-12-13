@@ -25,9 +25,8 @@ screen o con un **tag NFC** appoggiato in auto — e puoi gestire **più auto** 
    concedi il permesso di **posizione** ("Durante l'uso dell'app").
 4. Fatto! Al primo avvio viene creata automaticamente un'auto ("La mia auto").
 
-> Il repo è privato: per scaricare dalla pagina Release devi avere accesso al
-> repository. In alternativa condividi direttamente il **file APK** (WhatsApp,
-> Drive, ecc.). L'APK è autosufficiente: **non serve configurare nulla**.
+> Il repository è pubblico: le release sono scaricabili da chiunque abbia il
+> link. L'APK è autosufficiente: **non serve configurare nulla**.
 
 ---
 
@@ -58,6 +57,9 @@ screen o con un **tag NFC** appoggiato in auto — e puoi gestire **più auto** 
   l'auto e salvare al volo, senza aprire tutta l'app.
 - 📡 **Tag NFC** — scrivi il tag una volta (associandolo a un'auto), poi
   appoggiare il telefono al tag **salva automaticamente** la posizione.
+- 🔔 **Aggiornamenti in-app** — all'apertura l'app controlla le release GitHub:
+  se c'è una versione nuova propone di scaricarla e installarla, verificando
+  prima la firma dell'APK.
 - 🔗 **Condivisione senza account** — genera un link `whereismycar://join?…`; chi
   lo apre aggiunge la stessa auto e da quel momento leggete/scrivete lo stesso
   dato.
@@ -96,6 +98,17 @@ widget in una cella. Al tap scegli l'auto e la posizione viene salvata.
 ### Condividere un'auto
 *Gestisci auto* → **Condividi** → invia il link. Chi lo apre con l'app installata
 vede *"Vuoi aggiungere l'auto '…'?"* e, se conferma, la aggiunge.
+
+### Aggiornamenti automatici
+All'apertura l'app interroga l'ultima release pubblica su GitHub. Se trova una
+versione più recente mostra un dialog con le novità; **Aggiorna** scarica l'APK,
+ne verifica package, `versionCode` e certificato di firma, poi passa la palla al
+package installer di Android. Il sistema chiede sempre conferma; al primo
+aggiornamento potrebbe essere necessario consentire a *WhereIsMyCar?* di
+installare app sconosciute. Non esiste installazione silenziosa.
+
+Il controllo è silenzioso se offline o se GitHub non risponde, e avviene al
+massimo una volta ogni 30 minuti per processo.
 
 ---
 
@@ -156,6 +169,29 @@ Senza questo file `assembleRelease` produce un APK **non firmato** (non
 installabile). Conserva il keystore e la password in un posto sicuro: servono per
 pubblicare aggiornamenti con la stessa firma.
 
+### 4. Pubblicare un aggiornamento
+L'app controlla `releases/latest` del repository pubblico. Per pubblicare:
+
+1. Incrementa **sempre** `versionCode` (es. da 2 a 3) e aggiorna `versionName`
+   (es. da `0.2.0` a `0.2.1`) in `app/build.gradle.kts`.
+2. Builda e rinomina l'APK:
+   ```powershell
+   ./gradlew assembleRelease
+   Copy-Item app/build/outputs/apk/release/app-release.apk WhereIsMyCar-0.2.1.apk
+   ```
+3. Crea la release GitHub allegando l'APK:
+   ```powershell
+   gh release create v0.2.1 WhereIsMyCar-0.2.1.apk `
+     --title "WhereIsMyCar v0.2.1" --notes "Novità..."
+   ```
+4. Verifica che l'API pubblica risponda (una richiesta anonima):
+   `https://api.github.com/repos/rconverso99/WhereIsMyCar/releases/latest`.
+
+Il controllo aggiornamenti è attivo solo nelle build **release** (in debug viene
+saltato, perché un APK release non può essere installato sopra una build debug
+firmata diversamente). GitHub limita le richieste anonime a 60/ora per IP:
+l'app controlla al massimo ogni 30 minuti e ignora gli errori.
+
 ---
 
 ## 🧱 Architettura (sintesi)
@@ -163,8 +199,10 @@ pubblicare aggiornamenti con la stessa firma.
 ```
 app/src/main/java/com/riccardoconverso/whereismycar/
   data/     FirestoreCarRepository, modelli (Car, CarPosition), ParkCarUseCase,
-            local/KnownCarsStore (SharedPreferences), location/LocationProvider
-  ui/       MainViewModel, theme/, screens/ (HomeScreen, ManageCarsDialog…)
+            local/KnownCarsStore (SharedPreferences), location/LocationProvider,
+            update/ (GitHubUpdateChecker, UpdateInstaller)
+  ui/       MainViewModel, theme/, screens/ (HomeScreen, ManageCarsDialog,
+            UpdateDialog…)
   widget/   CarWidgetProvider + WidgetParkActivity (RemoteViews)
   nfc/      NfcWriteActivity, NfcParkActivity, NfcPayload
 ```
@@ -188,9 +226,14 @@ Dettagli e decisioni passo-passo: cartella [`steps/`](./steps) e
 - La **rinomina** cambia solo l'alias locale, non il `name` condiviso.
 - Il permesso di posizione nei flussi "tocca e vai" (widget/NFC) è segnalato con
   un messaggio, non con un dialog bloccante.
+- **Aggiornamenti:** la prima installazione della v0.2.0 (o successiva) va fatta
+  manualmente; da lì in poi l'app propone le release nuove. Android richiede
+  sempre la conferma dell'utente e il permesso "installa app sconosciute" per
+  l'app: non è possibile un aggiornamento silenzioso. Se GitHub è irraggiungibile
+  il controllo fallisce senza disturbare l'utente.
 
 ---
 
 ## 📄 Licenza
 
-Progetto personale, uso privato. Nessuna licenza pubblica esplicita.
+Progetto personale. Nessuna licenza pubblica esplicita (tutti i diritti riservati).

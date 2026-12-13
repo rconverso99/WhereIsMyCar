@@ -25,6 +25,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Controllo aggiornamenti all'apertura (throttled nel ViewModel; no-op in debug).
+        viewModel.checkForUpdates()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)

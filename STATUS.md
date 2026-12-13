@@ -20,10 +20,11 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 
 ## 2. Stato attuale
 
-- **Step corrente:** `11-polish` — ✅ **MVP COMPLETO** (tutti gli step 01–11 chiusi)
+- **Step corrente:** post-MVP — **aggiornamenti in-app** (v0.2.0)
 - **Ultimo step completato:** `11-polish` — rifinitura finale: tema verde coerente con l'icona, gestione errori di rete con **timeout + "Riprova"**, README finale. **Verifica E2E dei tre entry point** (app, widget, NFC) su emulatore, nessun crash
-- **Branch attivo:** `main` (`step/11-polish` mergiato)
-- **Data ultimo aggiornamento:** 2026-09-25
+- **Post-MVP:** fix scrittura NFC (`FLAG_READER_SKIP_NDEF_CHECK` rimosso) e controllo aggiornamenti da GitHub Releases con download, verifica firma e installazione tramite package installer
+- **Branch attivo:** `main`
+- **Data ultimo aggiornamento:** 2026-12-13
 
 ---
 
@@ -103,6 +104,10 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 | 2026-09-25 | Step 11 — rimossi i placeholder inutili (`ExampleUnitTest`) e tutti i `.gitkeep`; nessun `TODO` residuo nel codice. README riscritto e completo (setup Firebase, uso dei tre entry point, condivisione, limiti noti) |
 | 2026-09-25 | Distribuzione — **firma release** con keystore dedicato in `keystore/` e `keystore.properties` (entrambi in `.gitignore`, NON versionati). `app/build.gradle.kts` firma la release solo se `keystore.properties` esiste, altrimenti produce un APK non firmato |
 | 2026-09-25 | Distribuzione — **GitHub Release `v0.1.0`** con APK firmato `WhereIsMyCar-0.1.0.apk` allegato (`assembleRelease`), README con sezione download + screenshot in `docs/screenshots/` |
+| 2026-12-13 | **Bug fix NFC:** rimosso `FLAG_READER_SKIP_NDEF_CHECK` dai `READER_FLAGS` di `NfcWriteActivity`. Il flag salta il controllo NDEF e rimuove le tecnologie `Ndef`/`NdefFormatable` dal `Tag` consegnato a `onTagDiscovered`: anche un NTAG213 vuoto e scrivibile veniva rifiutato con "Tag non compatibile (non supporta NDEF)". Riportato da Riccardo su tag reale (ISO 14443-3A, NfcA/MifareUltralight, Type 2, 137 byte, scrivibile) |
+| 2026-12-13 | **Repository reso pubblico** (`rconverso99/WhereIsMyCar`) per permettere all'app di leggere le release GitHub senza token. Nessun segreto era versionato (keystore, `google-services.json`, `local.properties`, `keystore.properties` restano ignorati) |
+| 2026-12-13 | **Aggiornamenti in-app (v0.2.0, versionCode 2):** l'app interroga `releases/latest` su GitHub all'apertura (throttle 30 min, errori silenziosi, **solo build release**). Se il tag è più recente mostra un dialog con le note; l'utente può scaricare l'APK, che viene verificato (package name, `versionCode` maggiore, stesso certificato SHA-256) prima di passare l'APK al package installer via `FileProvider` + `ACTION_VIEW`. Aggiunti `INTERNET`, `REQUEST_INSTALL_PACKAGES`, provider `FileProvider`, `UpdateDialog`, `GitHubUpdateChecker`, `UpdateInstaller` e test JVM del confronto versioni/parsing |
+| 2026-12-13 | La verifica della firma dell'APK scaricato è **obbligatoria**; un download non verificato non viene mai installato. Android richiede comunque la conferma dell'utente e il permesso "installa app sconosciute": nessun aggiornamento silenzioso |
 
 ---
 
@@ -136,7 +141,10 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
   sola lettura", "tag rimosso troppo presto") non sono testabili sull'emulatore
   (senza NFC e con drag-and-drop non automatizzabile in modo affidabile). Su
   emulatore sono stati verificati: provider/widget nel picker, dialog e
-  salvataggio, e la lettura NFC simulando l'intent di sistema.
+  salvataggio, e la lettura NFC simulando l'intent di sistema. Il 2026-12-13
+  Riccardo ha provato la scrittura su un NTAG213 reale: falliva per
+  `FLAG_READER_SKIP_NDEF_CHECK` (vedi decisioni), rimosso. Resta da riprovare
+  scrittura e lettura sul tag fisico dopo il fix.
 - **`app/src/debug/AndroidManifest.xml`** esporta `WidgetParkActivity` e
   `NfcWriteActivity` solo in debug, per poterle avviare da `adb` nei test.
   Non incide sul release (`exported=false`).
@@ -145,18 +153,24 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
   e `keystore.properties` (tutti **fuori da Git**). Se si perdono, non sarà più
   possibile pubblicare aggiornamenti installabili sopra l'APK già distribuito.
   Copiarli in un luogo sicuro (password manager / backup).
+- **Aggiornamenti in-app — test su device reale da fare:** la v0.2.0 va installata
+  manualmente una volta (la v0.1.0 non ha il controllo). Da lì in poi serve una
+  release con `versionCode` maggiore per vedere il dialog. Android richiede il
+  permesso "installa app sconosciute" e la conferma del package installer; il
+  controllo è saltato nelle build debug e ignora gli errori di rete/rate limit.
+  Pubblicando una nuova versione **incrementare sempre `versionCode`**: la
+  verifica dell'APK rifiuta versioni non più recenti.
 
 ---
 
 ## 6. Prossima azione consigliata
 
-**MVP completo!** Tutti gli step (01–11) sono implementati, mergiati su `main`
-e verificati su emulatore. Prossimi passi suggeriti (fuori dagli step attuali):
-1. Provare su un **telefono reale** widget e NFC (tag NTAG fisico): è l'unico
-   pezzo non ancora verificato su hardware.
-2. Se serve pubblicare: firmare l'app (keystore), generare un AAB
-   (`./gradlew bundleRelease`) e eventualmente aggiornare il README con le
-   istruzioni di release.
+**MVP completo + aggiornamenti in-app (v0.2.0).** Prossimi passi:
+1. Pubblicare la release **v0.2.0** con l'APK firmato e installarla manualmente
+   sul telefono; poi verificare scrittura/lettura NFC del tag NTAG213 reale.
+2. Testare il flusso di aggiornamento pubblicando una **v0.2.1** con
+   `versionCode` 3: all'apertura l'app deve mostrare il dialog, scaricare,
+   verificare e installare.
 3. Eventuali estensioni future: storico posizioni, fallback web per i link di
    condivisione, login opzionale — tutte oggi **fuori scope** per scelta.
 
