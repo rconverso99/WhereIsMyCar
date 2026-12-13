@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Posizione in primo piano: richiesta a runtime (Android 6+). -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -64,13 +65,19 @@
             android:label="@string/nfc_write_title" />
 
         <!-- Lettura tag NFC: salva automaticamente la posizione (step 10). -->
+        <!-- Best-effort lock screen: su Android stock l'NFC non fa polling da
+             bloccato, ma alcuni OEM lo consentono. showWhenLocked/turnScreenOn
+             permettono all'activity di salvare senza sbloccare il telefono. -->
         <activity
             android:name=".nfc.NfcParkActivity"
             android:excludeFromRecents="true"
             android:exported="true"
             android:launchMode="singleTop"
             android:noHistory="true"
-            android:theme="@style/Theme.WhereIsMyCar.WidgetDialog">
+            android:showWhenLocked="true"
+            android:theme="@style/Theme.WhereIsMyCar.WidgetDialog"
+            android:turnScreenOn="true"
+            tools:targetApi="o_mr1">
             <intent-filter>
                 <action android:name="android.nfc.action.NDEF_DISCOVERED" />
                 <category android:name="android.intent.category.DEFAULT" />

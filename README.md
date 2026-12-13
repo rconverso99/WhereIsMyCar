@@ -93,7 +93,14 @@ widget in una cella. Al tap scegli l'auto e la posizione viene salvata.
 2. Avvicina un tag NFC **vuoto o riscrivibile** (es. NTAG213/215): l'app scrive
    `whereismycar://park?car={carId}`.
 3. Da ora **appoggia il telefono al tag** per salvare la posizione al volo
-   (vibrazione + messaggio, nessuna interazione).
+   (vibrazione + messaggio, nessuna interazione). Funziona anche con l'app
+   completamente chiusa, purché lo schermo sia acceso e sbloccato.
+
+> ⚠️ A **schermo bloccato o spento** Android standard non legge i tag NFC: il
+> polling è attivo solo a schermo sbloccato (`SCREEN_STATE_ON_UNLOCKED`). L'app
+> usa `showWhenLocked`/`turnScreenOn` per i dispositivi che consegnano i tag da
+> bloccato, ma su Android stock serve sbloccare. Per un'automazione affidabile
+> a telefono bloccato servirebbe un trigger diverso, es. Bluetooth/Android Auto.
 
 ### Condividere un'auto
 *Gestisci auto* → **Condividi** → invia il link. Chi lo apre con l'app installata
@@ -222,6 +229,10 @@ Dettagli e decisioni passo-passo: cartella [`steps/`](./steps) e
 - **Solo l'ultima posizione** per auto (nessuno storico).
 - **NFC** richiede un telefono con NFC e tag riscrivibili; senza NFC l'app
   funziona comunque.
+- **NFC a schermo bloccato:** Android standard non legge i tag a schermo
+  bloccato/spento. L'app tenta `showWhenLocked`/`turnScreenOn` sui dispositivi
+  che lo consentono, ma non è garantito; per l'automazione a telefono bloccato
+  serve un trigger diverso (es. Bluetooth/Android Auto).
 - **Widget** da aggiungere manualmente alla home.
 - La **rinomina** cambia solo l'alias locale, non il `name` condiviso.
 - Il permesso di posizione nei flussi "tocca e vai" (widget/NFC) è segnalato con

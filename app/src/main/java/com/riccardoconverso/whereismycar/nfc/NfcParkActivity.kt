@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -42,8 +43,28 @@ class NfcParkActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        showOnLockScreen()
         setFinishOnTouchOutside(true)
         handleIntent(intent)
+    }
+
+    /**
+     * Best-effort per i dispositivi che consegnano i tag NFC anche a schermo
+     * bloccato. Su Android stock il polling NFC è attivo solo a schermo
+     * sbloccato, quindi qui non arriva nulla; su alcuni OEM invece l'activity
+     * può essere avviata e deve poter comparire sopra il keyguard.
+     */
+    private fun showOnLockScreen() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(true)
+            setTurnScreenOn(true)
+        } else {
+            @Suppress("DEPRECATION")
+            window.addFlags(
+                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                    WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+            )
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
