@@ -167,11 +167,10 @@ Dettagli completi delle decisioni architetturali: vedi `steps/00-overview-and-co
 ## 6. Prossima azione consigliata
 
 **MVP completo + aggiornamenti in-app (v0.2.0).** Prossimi passi:
-1. Pubblicare la release **v0.2.0** con l'APK firmato e installarla manualmente
-   sul telefono; poi verificare scrittura/lettura NFC del tag NTAG213 reale.
-2. Testare il flusso di aggiornamento pubblicando una **v0.2.1** con
-   `versionCode` 3: all'apertura l'app deve mostrare il dialog, scaricare,
-   verificare e installare.
+1. Installare la **v0.2.0** (release già pubblicata) sul telefono e aprirla:
+   deve proporre la **v0.2.1** (release di verifica). Completare download,
+   installazione e conferma del package installer.
+2. Sulla v0.2.1 verificare scrittura/lettura NFC del tag NTAG213 reale.
 3. Eventuali estensioni future: storico posizioni, fallback web per i link di
    condivisione, login opzionale — tutte oggi **fuori scope** per scelta.
 
